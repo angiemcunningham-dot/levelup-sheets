@@ -1078,7 +1078,20 @@ load();setInterval(load,60000);
       // grid itself below - ticker-only, see render()).
       var watch = [];
       Object.keys(setups).forEach(function (a) {
-        var s = setups[a]; if (!isWatchingLike(s)) return;
+        var s = setups[a];
+        /* A PAIR SPEAKS FOR THE SIDE THAT IS ACTUALLY WATCHING (BTC, 2026-11-19). The asset-level parse
+           takes its direction and trigger from the NEWEST Sheet row - BTC's long, posted three seconds after
+           its short - so this list read "BTC WATCHING · ▲ LONG 1.7% TO TRIGGER" on a day the feed had the
+           long DORMANT (stop closed through before any trigger) and the short WATCHING. The state gate in
+           mech-feed's applicable() wrapper passes on the pair's lead side, which was the short; the numbers
+           came from the long. When exactly one side's card_state is WATCHING, that side's own parse is the
+           setup here. Anything else (both watching, neither, no feed) is left exactly as it was. */
+        if (s && s.sides) {
+          var mfS = window.__mechFeed;
+          var liveSides = ['long', 'short'].filter(function (d) { return s.sides[d] && mfS && mfS.cardStateFor && mfS.cardStateFor(a, d) === 'WATCHING'; });
+          if (liveSides.length === 1) s = s.sides[liveSides[0]];
+        }
+        if (!isWatchingLike(s)) return;
         var price = fresh ? ps.prices[a] : null;
         var prox = A.triggerProximity(s, price, opts);
         if (prox.state === 'NA') { var approx = approxTriggerProximity(s, price); if (approx.state !== 'NA') prox = approx; }
@@ -1494,11 +1507,7 @@ load();setInterval(load,60000);
 .mech-row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
 /* 2026-11-04: the pointer to a pair's other half. Deliberately quiet - one line of small type, no border,
    no chip - because it is a signpost to somewhere else on the page, not a claim about this setup. */
-.mech-pair{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;margin:7px 0 0;
-  font-size:11.5px;line-height:1.4;color:#5B6472}
-.mech-pair .pd{font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:10px}
-.mech-pair .pd.d-long{color:var(--green-d)}.mech-pair .pd.d-short{color:var(--red-d)}
-.mech-pair .pw{color:#2B3340;font-weight:700}
+/* .mech-pair rules deleted 2026-12-11 with the signpost they styled - see the tombstone in decorate(). */
 .mech-tick{font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:700;letter-spacing:.04em;padding:3px 8px;border-radius:999px;border:1.5px solid var(--gray2);color:var(--gray)}
 .mech-tick.on{border-color:var(--green);color:var(--green-d);background:rgba(34,197,94,.08)}
 .mech-tick.stop{border-color:var(--red);color:var(--red-d);background:rgba(239,68,68,.08)}
@@ -1548,7 +1557,6 @@ load();setInterval(load,60000);
   background:var(--card,#fff);font-family:"Inter",sans-serif;font-size:13.5px;line-height:1.6;color:var(--gray)}
 .mech-today-moved b{color:var(--ink,#16161D);font-weight:700}
 .mech-headline{font-family:"Archivo",sans-serif;font-weight:800;font-size:13px;letter-spacing:.04em;text-transform:uppercase;margin:2px 0 4px}
-.mech-headline-sub{font-size:11px;line-height:1.45;color:var(--gray);margin:-4px 0 8px}
 .mech-headline.mech-active{color:var(--green-d)}
 .mech-headline.mech-stopped{color:var(--red-d)}
 .mech-headline.mech-closed{color:var(--gray)}
@@ -1740,12 +1748,7 @@ load();setInterval(load,60000);
        been removed rather than left unused, because an unused reader is the start of a second copy.
        Putting the line back is a wording decision and therefore Chelsea's: it is one entry in
        levelup-words.js and one read of card_state.since. Recorded in CURRENT_STATE.md. */
-    /* FINISHED_CARD_STATES WAS DELETED HERE (fix 1, Ang 2026-11-18). It was this page's own list of
-       the states that move a card into Previous Calls, and it held NOT_TRACKED - so a setup Chelsea
-       published that morning (PIVERSE) was lifted out of Today's Setups the moment the feed loaded,
-       and the note beneath counted three setups where she had published four. The list lives ONCE
-       now, LevelUpCore.FINISHED_CARD_STATES / cardStateIsFinished, which sheet.html reads too, and
-       it does not hold NOT_TRACKED on either page. */
+    var FINISHED_CARD_STATES = { FINISHED_WIN: 1, FINISHED_STOPPED: 1, EXPIRED: 1, NOT_TRACKED: 1 };
     var PAIR_SUFFIXES = ['|LONG', '|SHORT'];
     function feedEntriesFor(asset) {
       if (!feed || !feed.assets) return [];
@@ -1823,14 +1826,6 @@ load();setInterval(load,60000);
          renders exactly as it did before the mechanical layer existed. The receipt fallback below is held to the
          same rule, since a voided receipt keeps the ready:true display frozen at the moment it opened. */
       if (lc && lc.voided) return null;
-      /* fix 1 (Ang, 2026-11-18): A SIDE THE ENGINE IS NOT TRACKING HAS NO LADDER FACTS A CARD MAY SHOW.
-         PEPE's "$0.00" stop is the shape: a trigger sits in the lifecycle, but nothing is being measured
-         against it. Every reader of this function - the MET / TP tick row, att-ui's "moved to Active Now"
-         hide, the Active Now backfill, the coin - would otherwise present that trigger as a live fact under
-         a NOT TRACKED status, and the hide pass would then remove the card from today's list with no tile
-         anywhere to show for it. Same answer as a voided claim, for the same reason: the card goes down the
-         path a feed outage takes, and the status line (from card_state) is the only thing it says. */
-      if (cardStateValueOf(a) === 'NOT_TRACKED') return null;
       if (!lc) {
         var r = (feed.receipts || []).filter(function (x) { return x.asset === asset && x.setup_instance_key === currentInstanceKey && !x.voided; })[0];
         lc = r ? r.lifecycle : null;
@@ -2135,7 +2130,7 @@ load();setInterval(load,60000);
        and the monitor had already made. `state` is now passed in, so the row and the status line above it
        cannot disagree. Which TARGETS were reached stays a fact and stays here. */
     function badgeHtml(m, state) {
-      if (!m) return '';   // a NOT_TRACKED side arrives here as null - see mechanicalFor (fix 1, 2026-11-18)
+      if (!m) return '';
       var parts = ['<span class="mech-tick on">&#10003; MET</span>'];
       m.tp.forEach(function (hit, i) { parts.push('<span class="mech-tick' + (hit ? ' on' : '') + '">' + (hit ? '&#10003;' : '&#9675;') + ' TP' + (i + 1) + '</span>'); });
       if (state === 'FINISHED_STOPPED') parts.push('<span class="mech-tick stop">&#9632; STOPPED</span>');
@@ -2274,38 +2269,6 @@ load();setInterval(load,60000);
          not which one has moved. Once the feed is in, this upgrades it: BTC's long triggered this morning, so
          BTC reads green rather than a noncommittal pink. A pair with no activity on either side keeps the
          neutral border, which is the honest answer. Idempotent - decorate() runs on every feed poll. */
-      /* RULE 1 (Ang, 2026-11-12): THE PAIR LINE COMES OFF WHEN BOTH SIDES SHOULD NOT SHOW TOGETHER.
-         "Both sides" and its sub-line are rendered by the main script from the SHEET alone, which at
-         that point knows only that Chelsea published two directions - it cannot know whether the older
-         one has finished. So the decision belongs HERE, in the pass that already re-colours a paired
-         card once card_state is in, using the SAME predicate sheet.html uses: LevelUpCore
-         .showBothSides, reading card_state only. It never touches `paired_with`, which the monitor
-         needs for Chelsea's Diamond comeback.
-         Only the pair LINE is removed. The card itself stays, because Chelsea published it. */
-      try {
-        var CoreP = (typeof window !== 'undefined' && window.LevelUpCore) || null;
-        if (CoreP && CoreP.showBothSides && feed && feed.assets) {
-          Array.prototype.forEach.call(document.querySelectorAll('a.card.is-both, a.act-card.is-both'), function (c) {
-            var mm = /[?&]asset=([^&]+)/.exec(c.getAttribute('href') || '');
-            if (!mm) return;
-            var asset = decodeURIComponent(mm[1]).toUpperCase();
-            var keys = Object.keys(feed.assets).filter(function (k) { return (feed.assets[k].asset || k) === asset; });
-            if (keys.length !== 2) return;          /* not two sides in the feed: leave it exactly as it was */
-            var sideOf = function (k) {
-              var e = feed.assets[k];
-              var cs = (e.card_state && e.card_state.value) || null;
-              if (e.lifecycle && e.lifecycle.voided) cs = null;   /* a withdrawn claim must not decide this */
-              var t = e.instance_published_at ? Date.parse(e.instance_published_at) : NaN;
-              return { published_ms: isFinite(t) ? t : null, card_state: cs };
-            };
-            if (CoreP.showBothSides(sideOf(keys[0]), sideOf(keys[1]))) return;
-            var chip = c.querySelector('.bothchip'); if (chip) chip.parentNode.removeChild(chip);
-            var note = c.querySelector('.bothnote'); if (note) note.parentNode.removeChild(note);
-            c.className = c.className.replace(/\s*is-both/g, '');
-          });
-        }
-      } catch (e) { console.warn('pair-line pass skipped:', e && e.message); }
-
       try {
         var paired = document.querySelectorAll('a.card.is-both');
         Array.prototype.forEach.call(paired, function (c) {
@@ -2396,23 +2359,8 @@ load();setInterval(load,60000);
           var oldCoin = c.querySelector('.mech-coin-card'); if (oldCoin) oldCoin.remove();
           var pill = c.querySelector('.pill');
           var oldHead = c.querySelector('.mech-headline'); if (oldHead) oldHead.remove();
-          var oldSub = c.querySelector('.mech-headline-sub'); if (oldSub) oldSub.remove();
           var oldLabel = c.querySelector('.mech-pill-label'); if (oldLabel) oldLabel.remove();
           var resolved = resolveCurrentState(asset, side);
-          /* ONE ANSWER TO "IS THIS A PREVIOUS CALL?", READ TWICE (Ang, 2026-11-22). The relocation pass
-             further down asks LevelUpCore.belongsInPreviousCalls whether this card moves into Previous
-             Calls. The pill directly below asks the SAME answer to decide whether Chelsea's Sheet status is
-             still worth showing: a card that belongs in history carries a status she set before the trade
-             ended, so "Chelsea status: Watching" under COMPLETE / STOPPED / NO TRADE / NOT TRACKED read as
-             a contradiction on 59 of 81 history cards (measured on the live board, 2026-11-22). Computed
-             ONCE here, read by both, so the pill and the relocation can never disagree. The inputs are the
-             ones the relocation always used - this side's card_state and the feed's own publication time.
-             No core loaded means "no": nothing moves and nothing is hidden, the same safe answer as before. */
-          var CoreF = (typeof window !== 'undefined' && window.LevelUpCore) || null;
-          var pickedF = feedEntryFor(asset, side);
-          var pubF = (pickedF && pickedF.entry && pickedF.entry.instance_published_at) ? Date.parse(pickedF.entry.instance_published_at) : NaN;
-          var sideF = { card_state: cardStateFor(asset, side), published_ms: isFinite(pubF) ? pubF : null };
-          var isPreviousCall = !!(CoreF && CoreF.belongsInPreviousCalls && CoreF.belongsInPreviousCalls(sideF, Date.now()));
           /* ITEM 2: the pill's COLOUR follows card_state directly, so it is neutral for every non-WATCHING
              state even when resolveCurrentState() declines to speak (no words yet, or a trigger it cannot
              attribute to this instance). Same single read, no second decision. */
@@ -2422,14 +2370,6 @@ load();setInterval(load,60000);
             else pill.classList.remove('pill-neutral');
             if (resolved) {
               pill.classList.add('mech-demoted');
-              /* HIDDEN, NOT REMOVED, on a previous call (Ang, 2026-11-22: "hide the Chelsea status pill on
-                 finished history cards; keep it on live cards; do not change any wording"). The mechanical
-                 status line inserted just below is the card's one status there, so the stale Sheet pill and
-                 its "Chelsea status:" label come off. Only when the mechanical layer actually speaks
-                 (`resolved`): a finished card the feed cannot word keeps her pill, as it always has.
-                 Inline display, cleared on every other path, so a Sheet-driven re-render that recreates the
-                 card and the next pass of this same function always agree. */
-              pill.style.display = isPreviousCall ? 'none' : '';
               // 2026-09-29 (Angela-approved): the Coin moves out of the inline headline text into the blank
               // white space beside the asset ticker instead - see .mech-coin-card above.
               if (resolved.kind === 'complete' && coinEligible(asset, side)) {
@@ -2439,19 +2379,9 @@ load();setInterval(load,60000);
               }
               var hd = document.createElement('div'); hd.innerHTML = '<div class="mech-headline mech-' + resolved.kind + '">' + resolved.text + '</div>';
               pill.parentNode.insertBefore(hd.firstChild, pill);
-              /* fix 1 (Ang, 2026-11-18): a NOT_TRACKED card also carries the detail page's second sentence for
-                 that state - levelup-words.js NOT_TRACKED.sub, "... Read the chart." - so a card that stays in
-                 today's list says on its face why nothing on it will move. Same writer, same pass, same words. */
-              if (resolved.state === 'NOT_TRACKED' && resolved.sub) {
-                var sd = document.createElement('div'); sd.innerHTML = '<div class="mech-headline-sub">' + resolved.sub + '</div>';
-                pill.parentNode.insertBefore(sd.firstChild, pill);
-              }
               // label the demoted pill so it reads as Chelsea's source status, not a second current-state claim
-              // (no label for a hidden pill - a label with nothing after it is a stray word on the card)
-              if (!isPreviousCall) {
-                var lbl = document.createElement('span'); lbl.innerHTML = '<span class="mech-pill-label">Chelsea status:</span>';
-                pill.parentNode.insertBefore(lbl.firstChild, pill);
-              }
+              var lbl = document.createElement('span'); lbl.innerHTML = '<span class="mech-pill-label">Chelsea status:</span>';
+              pill.parentNode.insertBefore(lbl.firstChild, pill);
               /* AND THE SHEET HEADLINE STOPS CLAIMING A STATUS TOO (step 4, 2026-11-06).
                  cardHtml() writes "Long Watch" / "Short Watch" into .hl for a Watching row. On the BTC long
                  card that sat directly above a red "never triggered" sentence and a CANNOT TRIGGER chip -
@@ -2467,7 +2397,6 @@ load();setInterval(load,60000);
               }
             } else {
               pill.classList.remove('mech-demoted');
-              pill.style.display = '';
               /* and it comes straight back if the mechanical layer stops speaking - a feed outage must
                  leave the Sheet-driven card exactly as it renders without this addon */
               var hlBack = c.querySelector('.hl');
@@ -2481,60 +2410,12 @@ load();setInterval(load,60000);
              left is the TP ladder, which is a row of facts and not a second status. */
           var html = badgeHtml(mechanicalFor(asset, currentInstanceKeyFor(asset), side), cardStateFor(asset, side));
           if (html) { var d = document.createElement('div'); d.innerHTML = html; if (pill && pill.parentNode) pill.parentNode.insertBefore(d.firstChild, pill.nextSibling); }
-          /* WHERE THE OTHER HALF OF THE PAIR WENT (2026-11-04, Angela on BTC: "it is buried and jumbled").
-             Chelsea publishes two sides, each resolves on its own evidence, and the board files each one in
-             whichever section its own state belongs to. That is right - but it means a reader looking for BTC
-             finds one card up top carrying a red "never triggered" warning and the other buried in Previous
-             Calls as a loss, with nothing on either saying the other exists. Each card was accurate and the
-             pair was unreadable.
-             This adds one quiet line naming the other side's state and the section holding it. It moves
-             nothing and claims nothing: both cards stay exactly where their own evidence puts them. */
-          try {
-            var oldPair = c.querySelector('.mech-pair'); if (oldPair) oldPair.remove();
-            var otherSide = side === 'long' ? 'short' : side === 'short' ? 'long' : null;
-            if (otherSide && feed && feed.assets && feed.assets[asset + '|' + otherSide.toUpperCase()]) {
-              /* A grid card carries its side in its own href (?asset=X&side=long), not in a data attribute -
-                 only Active Now tiles have data-side. Match the way this function already reads `side`. */
-              var mate = null;
-              Array.prototype.forEach.call(document.querySelectorAll('a.card, a.act-card'), function (x) {
-                if (mate || x === c) return;
-                var h = x.getAttribute('href') || '';
-                var ma = /[?&]asset=([^&]+)/.exec(h); if (!ma || decodeURIComponent(ma[1]).toUpperCase() !== asset) return;
-                var ms = /[?&]side=(long|short)/i.exec(h);
-                var xs = ms ? ms[1].toLowerCase() : (x.getAttribute('data-side') || '').toLowerCase();
-                if (xs === otherSide) mate = x;
-              });
-              var SECTION = { 'grid': "Today's Setups", 'grid-watching': 'Currently Watching',
-                              'grid-history': 'Previous Calls', 'active-now': 'Active Now' };
-              var where = null;
-              for (var n = mate; n && !where; n = n.parentElement) if (n.id && SECTION[n.id]) where = SECTION[n.id];
-              /* THE OTHER SIDE'S STATE COMES FROM THE OTHER SIDE'S card_state (2026-11-06).
-                 This line used to READ THE OTHER CARD'S RENDERED TEXT - a regex for "NOT A LIVE WATCH" over
-                 mate.innerText - to guess what the other half of the pair was doing. That is the worst
-                 version of the problem this step exists to fix: a decision made by scraping another
-                 decision's output, which silently changes meaning the moment anyone edits the wording. It
-                 cannot survive a wording change from Chelsea, and the whole point of levelup-words.js is
-                 that her wording changes freely. Both sides of a pair now answer from the same field.
-                 There is no third fallback: a side with no card_state is a side the feed cannot speak for,
-                 and "Watching" is what Chelsea's own Sheet status says in that case. */
-              var mr = resolveCurrentState(asset, otherSide);
-              var word = mr ? mr.text : 'Watching';
-              if (where || mr || mate) {
-                var pr = document.createElement('div');
-                pr.className = 'mech-pair';
-                var a1 = document.createElement('span');
-                a1.className = 'pd d-' + otherSide;
-                a1.textContent = (otherSide === 'long' ? '▲ ' : '▼ ') + otherSide.toUpperCase() + ' SIDE';
-                var a2 = document.createElement('span');
-                a2.innerHTML = '<span class="pw"></span>';
-                a2.querySelector('.pw').textContent = word;
-                pr.appendChild(a1); pr.appendChild(a2);
-                if (where) { var a3 = document.createElement('span'); a3.textContent = '· in ' + where; pr.appendChild(a3); }
-                var anchorEl = c.querySelector('.mech-row') || pill;
-                if (anchorEl && anchorEl.parentNode) anchorEl.parentNode.insertBefore(pr, anchorEl.nextSibling);
-              }
-            }
-          } catch (e) { /* a signpost is never worth breaking a card for */ }
+          /* THE "OTHER SIDE" SIGNPOST WAS DELETED HERE (Ang, 2026-12-11; Chelsea, 2026-11-19).
+             Chelsea's rule: two directions on one coin are TWO SEPARATE TRADES ON TWO SEPARATE CARDS, never
+             combined. The line this block wrote - "SHORT SIDE STOPPED · in Previous Calls" under today's
+             SOL long, for a trade from 2026-11-23 - put a finished trade on a live card. Each tile already
+             reads only its own side's card_state; nothing on a card names the other side any more. The
+             monitor's paired_with is untouched: the Diamond rule still needs it. OD-7 asserts the absence. */
           /* OPTION D: the strip goes under the state line, after the TP ladder badge. Removed and rebuilt
              each pass so it cannot double up when load() re-renders the card. */
           var oldStrip = c.querySelector('.mech-str-strip'); if (oldStrip) oldStrip.remove();
@@ -2573,15 +2454,7 @@ load();setInterval(load,60000);
              2026-11-06: this used to ask resolved.kind for three of the four cases and notTrackedFor() for
              the fourth, because that fourth one could not reach `resolved` at all. All four are card_state
              values now, so it is one question: has this side finished being watched? */
-          /* fix 1 (Ang, 2026-11-18): ONE predicate, LevelUpCore.belongsInPreviousCalls. A finished side
-             moves; a NOT_TRACKED side moves from the ET day AFTER its publication day and stays in today's
-             list on the day itself, with the NOT TRACKED words - the calendar rule lives in the core, not
-             here. The publication time is the feed's own instance_published_at, the clock this page has
-             always used (pairCandidatesFor). No core loaded means nothing moves: the card stays where the
-             Sheet put it, which is the safe answer.
-             2026-11-22: the answer itself is `isPreviousCall`, computed once near the top of this pass,
-             where the pill reads it too - one predicate, one call, two readers. */
-          if (isPreviousCall && inWatching) {
+          if (FINISHED_CARD_STATES[cardStateFor(asset, side)] && inWatching) {
             if (histGrid) {
               var histEmpty = histGrid.querySelector('.empty'); if (histEmpty) histEmpty.remove();
               c.style.display = ''; // clear any display:none a prior cycle set while this was still a near/triggered card in #grid
