@@ -1,10 +1,10 @@
 {
  "schema_version": 1,
  "kind": "levelup-public-feed",
- "generated_at": "2026-12-15T11:17:58.253Z",
+ "generated_at": "2026-12-15T11:32:57.949Z",
  "notice": "Mechanical observations of Chelsea's published levels. Not a Sheet status, not a signal, and not a record of anyone's entry or exit.",
  "monitor": {
-  "last_successful_check_at": "2026-12-15T11:17:58.253Z"
+  "last_successful_check_at": "2026-12-15T11:32:57.949Z"
  },
  "assets": {
   "AAVE": {
@@ -20,8 +20,8 @@
     "class": "WATCHING"
    },
    "lifecycle": {
-    "state": "TRIGGERED",
-    "state_since": "2026-12-15T10:02:58.189Z",
+    "state": "STOP_BOUNDARY_REACHED",
+    "state_since": "2026-12-15T11:32:57.949Z",
     "published_at": "2026-12-15T09:50:09.000Z",
     "trigger": {
      "level_id": "TRIGGER_1",
@@ -66,20 +66,33 @@
      "completed_at": null
     },
     "extended": null,
-    "stop_boundary": null,
-    "evidence_grade": null,
+    "stop_boundary": {
+     "level_id": "STOP",
+     "kind": "stop",
+     "zone": {
+      "low": 86.3,
+      "high": 86.3
+     },
+     "reached_at": "2026-12-15T11:26:00.000Z",
+     "in_trade": true,
+     "relation_to_final_tp": null,
+     "tps_reached_before_stop": []
+    },
+    "evidence_grade": "WICK_ONLY",
     "confirm": null,
-    "terminal_at": null,
+    "terminal_at": "2026-12-15T11:26:00.000Z",
     "later_evidence": null,
     "voided": null,
     "retired": null,
     "trigger_ordering": null,
     "public_display": {
-     "kind": null,
+     "kind": "STOP_BOUNDARY",
      "ready": false,
-     "evidence_grade": null,
-     "blockers": [],
-     "outcome": null,
+     "evidence_grade": "WICK_ONLY",
+     "blockers": [
+      "AWAITING_CLOSE_CONFIRMATION"
+     ],
+     "outcome": "STOPPED",
      "tps_reached_before_stop": []
     }
    },
@@ -94,8 +107,8 @@
      "ema200": 88.01633010450048
     },
     "floor": 86.36241663314226,
-    "price": 86.52,
-    "distance_pct": 0.18246752812294756,
+    "price": 86.55,
+    "distance_pct": 0.21720486083034243,
     "cleared": true
    },
    "confirmation_strength": {
@@ -139,8 +152,8 @@
    "cannot_trigger": null,
    "stop_breached": null,
    "card_state": {
-    "value": "TRIGGERED",
-    "since": "2026-12-15T10:00:00.000Z"
+    "value": "FINISHED_STOPPED",
+    "since": "2026-12-15T11:26:00.000Z"
    }
   },
   "ADA|LONG": {
@@ -948,17 +961,17 @@
      "rsi"
     ],
     "readings": {
-     "price": 0.0964,
-     "sma9": 0.0937888888888889,
-     "smma7": 0.09371318517812202,
-     "stoch_k": 90.31305114638441,
-     "stoch_d": 84.37109691302555,
-     "rsi": 64.48666027628653,
-     "rsi6": 81.20575805215225,
-     "rsi12": 66.95360262946942,
-     "rsi24": 58.586678181530665,
-     "macd": 0.00040910446042348447,
-     "macd_signal": -0.000048276709369302526
+     "price": 0.0967,
+     "sma9": 0.09382222222222222,
+     "smma7": 0.09375604232097916,
+     "stoch_k": 90.77601410934739,
+     "stoch_d": 84.52541790067988,
+     "rsi": 65.42288775305391,
+     "rsi6": 82.29508822440155,
+     "rsi12": 67.96062346666301,
+     "rsi24": 59.24846003270559,
+     "macd": 0.000433036084355104,
+     "macd_signal": -0.000043490384582978614
     },
     "note": "Entry conditions only. Not a signal, not a position size, and not advice to take or skip a trade.",
     "as_of": "2026-12-15T11:00:00.000Z",
@@ -1109,9 +1122,9 @@
      "ema200": 0.10144302845756514
     },
     "floor": 0.0975838222107263,
-    "price": 0.0975,
-    "distance_pct": 0.08589765068362036,
-    "cleared": false
+    "price": 0.0983,
+    "distance_pct": 0.7339103685928167,
+    "cleared": true
    },
    "confirmation_strength": {
     "schema_version": 1,
@@ -1271,8 +1284,8 @@
      "ema200": 1.0042215020531782
     },
     "floor": 0.9385164594948876,
-    "price": 0.931,
-    "distance_pct": 0.8008873386123598,
+    "price": 0.933,
+    "distance_pct": 0.5877850557737181,
     "cleared": false
    },
    "confirmation_strength": {
@@ -1449,14 +1462,14 @@
      "ema200": 5.7436799185928455
     },
     "floor": 5.526574862458253,
-    "price": 5.523,
-    "distance_pct": 0.064684954917331,
-    "cleared": false
+    "price": 5.529,
+    "distance_pct": 0.04388138407787428,
+    "cleared": true
    },
    "confirmation_strength": {
     "schema_version": 1,
-    "word": "Weak",
-    "gate": false,
+    "word": "Strong",
+    "gate": true,
     "votes": {
      "stoch": true,
      "macd": true,
@@ -1472,17 +1485,17 @@
      "rsi"
     ],
     "readings": {
-     "price": 5.523,
-     "sma9": 5.497888888888888,
-     "smma7": 5.52606972790205,
-     "stoch_k": 45.446723898736316,
-     "stoch_d": 33.916389496343385,
-     "rsi": 40.27486466655977,
-     "rsi6": 52.0151174536772,
-     "rsi12": 41.4991996148779,
-     "rsi24": 38.25717641266643,
-     "macd": -0.05726664513475299,
-     "macd_signal": -0.06306651064508281
+     "price": 5.529,
+     "sma9": 5.498555555555555,
+     "smma7": 5.526926870759193,
+     "stoch_k": 46.39910485111731,
+     "stoch_d": 34.233849813803715,
+     "rsi": 41.11736274888318,
+     "rsi6": 54.40920610468075,
+     "rsi12": 42.49706851568943,
+     "rsi24": 38.74147576389567,
+     "macd": -0.05678801265612066,
+     "macd_signal": -0.06297078414935635
     },
     "note": "Entry conditions only. Not a signal, not a position size, and not advice to take or skip a trade.",
     "as_of": "2026-12-15T11:00:00.000Z",
@@ -1612,8 +1625,8 @@
      "ema200": 5.7438853190769255
     },
     "floor": 5.495333333333332,
-    "price": 5.523,
-    "distance_pct": 0.5034574790731704,
+    "price": 5.529,
+    "distance_pct": 0.6126410287516896,
     "cleared": false
    },
    "confirmation_strength": {
@@ -2736,8 +2749,8 @@
      "ema200": 452.92434171403664
     },
     "floor": 429.3471930936135,
-    "price": 430.05,
-    "distance_pct": 0.1636919764916864,
+    "price": 429.7,
+    "distance_pct": 0.08217286896517932,
     "cleared": true
    },
    "confirmation_strength": {
@@ -2949,8 +2962,8 @@
      "ema200": 453.915891423798
     },
     "floor": 426.6188888888889,
-    "price": 430.05,
-    "distance_pct": 0.8042567266647104,
+    "price": 429.7,
+    "distance_pct": 0.7222162898449571,
     "cleared": false
    },
    "confirmation_strength": {
@@ -3188,8 +3201,8 @@
      "ema200": 47809.48806226988
     },
     "floor": 45094.30707599466,
-    "price": 45388.97,
-    "distance_pct": 0.6534370813343846,
+    "price": 45434.05,
+    "distance_pct": 0.7534053543228824,
     "cleared": true
    },
    "confirmation_strength": {
@@ -3211,17 +3224,17 @@
      "rsi"
     ],
     "readings": {
-     "price": 45389.67,
-     "sma9": 44714.94111111111,
-     "smma7": 45136.33778204421,
-     "stoch_k": 52.618085303401394,
-     "stoch_d": 40.46040331543847,
-     "rsi": 46.107157022640344,
-     "rsi6": 59.923526408352195,
-     "rsi12": 47.7303296641724,
-     "rsi24": 42.57537238174141,
-     "macd": -580.3414945327386,
-     "macd_signal": -653.5099780333062
+     "price": 45414.18,
+     "sma9": 44717.66444444444,
+     "smma7": 45139.839210615646,
+     "stoch_k": 52.91057508236937,
+     "stoch_d": 40.5578999084278,
+     "rsi": 46.428569901416054,
+     "rsi6": 60.4145316287352,
+     "rsi12": 48.08079874710151,
+     "rsi24": 42.80564422933622,
+     "macd": -578.3862808575286,
+     "macd_signal": -653.1189352982642
     },
     "note": "Entry conditions only. Not a signal, not a position size, and not advice to take or skip a trade.",
     "as_of": "2026-12-15T11:00:00.000Z",
@@ -3326,8 +3339,8 @@
      "ema200": 47456.127405859275
     },
     "floor": 44699.12555555555,
-    "price": 45388.97,
-    "distance_pct": 1.5433063530226374,
+    "price": 45434.05,
+    "distance_pct": 1.6441584377999399,
     "cleared": false
    },
    "confirmation_strength": {
@@ -3349,17 +3362,17 @@
      "rsi"
     ],
     "readings": {
-     "price": 45389.66,
-     "sma9": 44714.939999999995,
-     "smma7": 45136.33635347278,
-     "stoch_k": 52.61796596852631,
-     "stoch_d": 40.460363537146776,
-     "rsi": 46.10702510013803,
-     "rsi6": 59.92332359398902,
-     "rsi12": 47.73018570831009,
-     "rsi24": 42.57527805316884,
-     "macd": -580.3422922535392,
-     "macd_signal": -653.5101375774664
+     "price": 45414.18,
+     "sma9": 44717.66444444444,
+     "smma7": 45139.839210615646,
+     "stoch_k": 52.91057508236937,
+     "stoch_d": 40.5578999084278,
+     "rsi": 46.428569901416054,
+     "rsi6": 60.4145316287352,
+     "rsi12": 48.08079874710151,
+     "rsi24": 42.80564422933622,
+     "macd": -578.3862808575286,
+     "macd_signal": -653.1189352982642
     },
     "note": "Entry conditions only. Not a signal, not a position size, and not advice to take or skip a trade.",
     "as_of": "2026-12-15T11:00:00.000Z",
@@ -3740,9 +3753,9 @@
      "ema200": 11.752960741512348
     },
     "floor": 10.664444444444444,
-    "price": 10.65,
-    "distance_pct": 0.1354448843508943,
-    "cleared": true
+    "price": 10.68,
+    "distance_pct": 0.1458637216086746,
+    "cleared": false
    },
    "confirmation_strength": {
     "schema_version": 1,
@@ -4010,17 +4023,17 @@
      "rsi"
     ],
     "readings": {
-     "price": 0.1183,
-     "sma9": 0.11680000000000001,
-     "smma7": 0.1175653976487242,
-     "stoch_k": 71.44781144781142,
-     "stoch_d": 61.91468253968251,
-     "rsi": 46.198159605601624,
-     "rsi6": 58.09679620588388,
-     "rsi12": 47.9916206598359,
-     "rsi24": 42.77295859927926,
-     "macd": -0.001583045594357152,
-     "macd_signal": -0.0020701942673013018
+     "price": 0.1192,
+     "sma9": 0.1169,
+     "smma7": 0.11769396907729564,
+     "stoch_k": 76.90235690235684,
+     "stoch_d": 63.732864357864315,
+     "rsi": 49.774069111136114,
+     "rsi6": 63.21809184158076,
+     "rsi12": 51.857276626518555,
+     "rsi24": 45.361432270684716,
+     "macd": -0.0015112507225622934,
+     "macd_signal": -0.0020558352929423303
     },
     "note": "Entry conditions only. Not a signal, not a position size, and not advice to take or skip a trade.",
     "as_of": "2026-12-15T11:00:00.000Z",
@@ -4130,17 +4143,17 @@
      "rsi"
     ],
     "readings": {
-     "price": 26.65,
-     "sma9": 26.51,
-     "smma7": 26.688608104995545,
-     "stoch_k": 32.132908402384544,
-     "stoch_d": 23.330146556424367,
-     "rsi": 37.20825381926661,
-     "rsi6": 51.48392166618053,
-     "rsi12": 38.58913763096443,
-     "rsi24": 35.426827660621115,
-     "macd": -0.4332229946564503,
-     "macd_signal": -0.4717750915865297
+     "price": 26.8,
+     "sma9": 26.526666666666667,
+     "smma7": 26.710036676424117,
+     "stoch_k": 36.1329084023846,
+     "stoch_d": 24.66347988975772,
+     "rsi": 41.69545367789262,
+     "rsi6": 59.42138458000502,
+     "rsi12": 43.62423739636872,
+     "rsi24": 38.38460453225787,
+     "macd": -0.42125718269063483,
+     "macd_signal": -0.46938192919336663
     },
     "note": "Entry conditions only. Not a signal, not a position size, and not advice to take or skip a trade.",
     "as_of": "2026-12-15T11:00:00.000Z",
@@ -4257,8 +4270,8 @@
      "ema200": 0.04823529062183169
     },
     "floor": 0.04523469061785338,
-    "price": 0.04504,
-    "distance_pct": 0.43040112620233706,
+    "price": 0.04516,
+    "distance_pct": 0.16511800309274732,
     "cleared": false
    },
    "confirmation_strength": {
@@ -4420,8 +4433,8 @@
      "ema200": 0.0482452528658327
     },
     "floor": 0.044910000000000005,
-    "price": 0.04504,
-    "distance_pct": 0.2894678245379453,
+    "price": 0.04516,
+    "distance_pct": 0.556668893342225,
     "cleared": false
    },
    "confirmation_strength": {
@@ -4693,8 +4706,8 @@
      "ema200": 0.5502483776125738
     },
     "floor": 0.5413097735782346,
-    "price": 0.539,
-    "distance_pct": 0.42670088200444406,
+    "price": 0.541,
+    "distance_pct": 0.057226673774404595,
     "cleared": false
    },
    "confirmation_strength": {
@@ -4883,8 +4896,8 @@
      "ema200": 0.23850591778729316
     },
     "floor": 0.2086628501121876,
-    "price": 0.1024,
-    "distance_pct": 50.925619991797944,
+    "price": 0.1034,
+    "distance_pct": 50.44637799953035,
     "cleared": false
    },
    "confirmation_strength": null,
@@ -5199,9 +5212,9 @@
      "ema200": 1462.2140283724439
     },
     "floor": 1385.5728103851236,
-    "price": 1385.16,
-    "distance_pct": 0.029793481946919786,
-    "cleared": false
+    "price": 1386.48,
+    "distance_pct": 0.06547397640000309,
+    "cleared": true
    },
    "confirmation_strength": {
     "schema_version": 1,
@@ -5338,8 +5351,8 @@
      "ema200": 1455.6901937124333
     },
     "floor": 1374.4222222222222,
-    "price": 1385.16,
-    "distance_pct": 0.7812575789422689,
+    "price": 1386.48,
+    "distance_pct": 0.8772979352940243,
     "cleared": false
    },
    "confirmation_strength": {
@@ -5361,17 +5374,17 @@
      "rsi"
     ],
     "readings": {
-     "price": 1385.04,
-     "sma9": 1374.7666666666669,
-     "smma7": 1385.4956179237743,
-     "stoch_k": 37.29548538260076,
-     "stoch_d": 27.77767928187873,
-     "rsi": 39.59324454999616,
-     "rsi6": 53.20687469138489,
-     "rsi12": 40.880326025051424,
-     "rsi24": 38.36342370704078,
-     "macd": -20.755623974133414,
-     "macd_signal": -22.64041811927194
+     "price": 1386.21,
+     "sma9": 1374.8966666666665,
+     "smma7": 1385.6627607809169,
+     "stoch_k": 37.81197326500047,
+     "stoch_d": 27.9498419093453,
+     "rsi": 40.0336742158173,
+     "rsi6": 54.684704310190504,
+     "rsi12": 41.40912994089727,
+     "rsi24": 38.62176900290508,
+     "macd": -20.662290640800165,
+     "macd_signal": -22.621751452605288
     },
     "note": "Entry conditions only. Not a signal, not a position size, and not advice to take or skip a trade.",
     "as_of": "2026-12-15T11:00:00.000Z",
@@ -5716,8 +5729,8 @@
      "ema200": 0.40489035793061623
     },
     "floor": 0.37301111111111107,
-    "price": 0.3768,
-    "distance_pct": 1.0157576479699912,
+    "price": 0.3799,
+    "distance_pct": 1.8468320872181496,
     "cleared": false
    },
    "confirmation_strength": {
@@ -6024,8 +6037,8 @@
      "ema200": 0.04759010456724768
     },
     "floor": 0.04559222222222222,
-    "price": 0.04598,
-    "distance_pct": 0.850534935295983,
+    "price": 0.04607,
+    "distance_pct": 1.0479370262959093,
     "cleared": false
    },
    "confirmation_strength": {
@@ -6290,9 +6303,9 @@
      "ema200": 61.01442235624278
     },
     "floor": 60.48467232143867,
-    "price": 60.26,
-    "distance_pct": 0.3714533167091989,
-    "cleared": false
+    "price": 60.75,
+    "distance_pct": 0.438669283271098,
+    "cleared": true
    },
    "confirmation_strength": {
     "schema_version": 1,
@@ -6429,9 +6442,9 @@
      "ema200": 61.01446795645378
     },
     "floor": 60.28666666666666,
-    "price": 60.26,
-    "distance_pct": 0.044233108481693685,
-    "cleared": true
+    "price": 60.75,
+    "distance_pct": 0.7685502598695205,
+    "cleared": false
    },
    "confirmation_strength": {
     "schema_version": 1,
@@ -6452,17 +6465,17 @@
      "rsi"
     ],
     "readings": {
-     "price": 60.22,
-     "sma9": 60.21444444444444,
-     "smma7": 60.44698615048613,
-     "stoch_k": 36.1208490834452,
-     "stoch_d": 29.206532554764852,
-     "rsi": 43.87991225525647,
-     "rsi6": 45.018681607945986,
-     "rsi12": 43.46468074352217,
-     "rsi24": 46.0351850856147,
-     "macd": -0.3880520013766713,
-     "macd_signal": -0.3246276830661303
+     "price": 60.75,
+     "sma9": 60.27333333333334,
+     "smma7": 60.52270043620042,
+     "stoch_k": 42.47576515059149,
+     "stoch_d": 31.324837910480284,
+     "rsi": 49.36812357140178,
+     "rsi6": 57.9920899150741,
+     "rsi12": 49.85680423014385,
+     "rsi24": 49.33488189986843,
+     "macd": -0.3457727990974746,
+     "macd_signal": -0.31617184261029097
     },
     "note": "Entry conditions only. Not a signal, not a position size, and not advice to take or skip a trade.",
     "as_of": "2026-12-15T11:00:00.000Z",
@@ -6586,9 +6599,9 @@
      "ema200": 1.5436256235694363
     },
     "floor": 1.397542412922128,
-    "price": 1.393,
-    "distance_pct": 0.3250286274053278,
-    "cleared": false
+    "price": 1.402,
+    "distance_pct": 0.3189589837600288,
+    "cleared": true
    },
    "confirmation_strength": {
     "schema_version": 1,
@@ -7018,8 +7031,8 @@
      "ema200": 5.020007785894924
     },
     "floor": 4.746185430664658,
-    "price": 4.779,
-    "distance_pct": 0.6913882699004934,
+    "price": 4.777,
+    "distance_pct": 0.6492491662093909,
     "cleared": false
    },
    "confirmation_strength": {
@@ -7230,8 +7243,8 @@
      "ema200": 0.01181934245047143
     },
     "floor": 0.01090593708916468,
-    "price": 0.01105,
-    "distance_pct": 1.3209585719914965,
+    "price": 0.01101,
+    "distance_pct": 0.954185871278404,
     "cleared": true
    },
    "confirmation_strength": {
@@ -7547,8 +7560,8 @@
      "ema200": 7.337331186458258
     },
     "floor": 6.884426420575868,
-    "price": 6.917,
-    "distance_pct": 0.4731487771701286,
+    "price": 6.933,
+    "distance_pct": 0.7055573907937693,
     "cleared": true
    },
    "confirmation_strength": {
@@ -7707,8 +7720,8 @@
      "ema200": 7.372588660257589
     },
     "floor": 6.836777777777777,
-    "price": 6.917,
-    "distance_pct": 1.1733922738132092,
+    "price": 6.933,
+    "distance_pct": 1.4074206497537922,
     "cleared": false
    },
    "confirmation_strength": {
@@ -7939,8 +7952,8 @@
      "ema200": 38.45554246737565
     },
     "floor": 39.08222222222222,
-    "price": 38.64,
-    "distance_pct": 1.1315175982259573,
+    "price": 38.62,
+    "distance_pct": 1.1826917609598029,
     "cleared": true
    },
    "confirmation_strength": {
@@ -8137,8 +8150,8 @@
      "ema200": 0.110606367520537
     },
     "floor": 0.1046578406774074,
-    "price": 0.1038,
-    "distance_pct": 0.8196621216861927,
+    "price": 0.1041,
+    "distance_pct": 0.5330137463153486,
     "cleared": false
    },
    "confirmation_strength": {
@@ -8807,8 +8820,8 @@
      "ema200": 2.6188436946288958
     },
     "floor": 2.2843333333333335,
-    "price": 2.303,
-    "distance_pct": 0.8171603677221532,
+    "price": 2.326,
+    "distance_pct": 1.8240186779512557,
     "cleared": false
    },
    "confirmation_strength": {
@@ -9073,8 +9086,8 @@
      "ema200": 0.22140943563847157
     },
     "floor": 0.20253502565354062,
-    "price": 0.2026,
-    "distance_pct": 0.03208054816678003,
+    "price": 0.2034,
+    "distance_pct": 0.4270739560568735,
     "cleared": true
    },
    "confirmation_strength": {
@@ -9240,8 +9253,8 @@
      "ema200": 0.2214655642986305
     },
     "floor": 0.20092222222222222,
-    "price": 0.2026,
-    "distance_pct": 0.8350384338881824,
+    "price": 0.2034,
+    "distance_pct": 1.2332024553447967,
     "cleared": false
    },
    "confirmation_strength": {
@@ -9417,8 +9430,8 @@
     "class": "WATCHING"
    },
    "lifecycle": {
-    "state": "TRIGGERED",
-    "state_since": "2026-12-15T10:02:58.189Z",
+    "state": "STOP_BOUNDARY_REACHED",
+    "state_since": "2026-12-15T11:32:57.949Z",
     "published_at": "2026-12-15T09:56:09.000Z",
     "trigger": {
      "level_id": "TRIGGER_1",
@@ -9463,20 +9476,33 @@
      "completed_at": null
     },
     "extended": null,
-    "stop_boundary": null,
-    "evidence_grade": null,
+    "stop_boundary": {
+     "level_id": "STOP",
+     "kind": "stop",
+     "zone": {
+      "low": 0.1511,
+      "high": 0.1511
+     },
+     "reached_at": "2026-12-15T11:23:00.000Z",
+     "in_trade": true,
+     "relation_to_final_tp": null,
+     "tps_reached_before_stop": []
+    },
+    "evidence_grade": "WICK_ONLY",
     "confirm": null,
-    "terminal_at": null,
+    "terminal_at": "2026-12-15T11:23:00.000Z",
     "later_evidence": null,
     "voided": null,
     "retired": null,
     "trigger_ordering": null,
     "public_display": {
-     "kind": null,
+     "kind": "STOP_BOUNDARY",
      "ready": false,
-     "evidence_grade": null,
-     "blockers": [],
-     "outcome": null,
+     "evidence_grade": "WICK_ONLY",
+     "blockers": [
+      "AWAITING_CLOSE_CONFIRMATION"
+     ],
+     "outcome": "STOPPED",
      "tps_reached_before_stop": []
     }
    },
@@ -9491,8 +9517,8 @@
      "ema200": 0.1363858183205167
     },
     "floor": 0.1493468968898656,
-    "price": 0.1497,
-    "distance_pct": 0.2364315010808611,
+    "price": 0.1494,
+    "distance_pct": 0.03555688885424968,
     "cleared": false
    },
    "confirmation_strength": {
@@ -9536,8 +9562,8 @@
    "cannot_trigger": null,
    "stop_breached": null,
    "card_state": {
-    "value": "TRIGGERED",
-    "since": "2026-12-15T10:00:00.000Z"
+    "value": "FINISHED_STOPPED",
+    "since": "2026-12-15T11:23:00.000Z"
    }
   },
   "PEPE|LONG": {
@@ -9638,8 +9664,8 @@
      "ema200": 0.0000035584822899106162
     },
     "floor": 0.00000347189776617344,
-    "price": 0.00000346,
-    "distance_pct": 0.3426876876778921,
+    "price": 0.00000347,
+    "distance_pct": 0.0546607734804321,
     "cleared": false
    },
    "confirmation_strength": {
@@ -9806,8 +9832,8 @@
      "ema200": 0.0000035595748933116413
     },
     "floor": 0.0000034466666666666666,
-    "price": 0.00000346,
-    "distance_pct": 0.3868471953578341,
+    "price": 0.00000347,
+    "distance_pct": 0.6769825918762066,
     "cleared": false
    },
    "confirmation_strength": {
@@ -10106,8 +10132,8 @@
      "ema200": 0.06210198012014435
     },
     "floor": 0.058125409359154,
-    "price": 0.05788,
-    "distance_pct": 0.4222066766663578,
+    "price": 0.05802,
+    "distance_pct": 0.18134815791606695,
     "cleared": false
    },
    "confirmation_strength": {
@@ -10296,8 +10322,8 @@
      "ema200": 0.024327697406569773
     },
     "floor": 0.022693868019280673,
-    "price": 0.02265,
-    "distance_pct": 0.19330340355995318,
+    "price": 0.0226,
+    "distance_pct": 0.41362723710618476,
     "cleared": false
    },
    "confirmation_strength": {
@@ -10458,9 +10484,9 @@
      "ema200": 0.041705743671332576
     },
     "floor": 0.03982577122058565,
-    "price": 0.03965,
-    "distance_pct": 0.4413504502200255,
-    "cleared": false
+    "price": 0.03989,
+    "distance_pct": 0.1612744146462445,
+    "cleared": true
    },
    "confirmation_strength": {
     "schema_version": 1,
@@ -10674,14 +10700,14 @@
      "ema200": 118.56165824518624
     },
     "floor": 113.69555555555556,
-    "price": 113.55,
-    "distance_pct": 0.12802220354553534,
-    "cleared": false
+    "price": 113.93,
+    "distance_pct": 0.20620370189395087,
+    "cleared": true
    },
    "confirmation_strength": {
     "schema_version": 1,
-    "word": "Weak",
-    "gate": false,
+    "word": "Strong",
+    "gate": true,
     "votes": {
      "stoch": true,
      "macd": true,
@@ -10697,17 +10723,17 @@
      "rsi"
     ],
     "readings": {
-     "price": 113.54,
-     "sma9": 113.66555555555556,
-     "smma7": 113.45413599436776,
-     "stoch_k": 55.605158730158706,
-     "stoch_d": 50.843253968253926,
-     "rsi": 47.1145350159214,
-     "rsi6": 51.577123369487275,
-     "rsi12": 47.914746623688224,
-     "rsi24": 44.82154731615617,
-     "macd": -0.7051475382096015,
-     "macd_signal": -0.9645822389205965
+     "price": 113.93,
+     "sma9": 113.70888888888891,
+     "smma7": 113.50985028008206,
+     "stoch_k": 57.539682539682524,
+     "stoch_d": 51.488095238095205,
+     "rsi": 48.88312681649161,
+     "rsi6": 55.47298354016495,
+     "rsi12": 49.92122835914518,
+     "rsi24": 45.99161420964611,
+     "macd": -0.6740364270984998,
+     "macd_signal": -0.9583600166983761
     },
     "note": "Entry conditions only. Not a signal, not a position size, and not advice to take or skip a trade.",
     "as_of": "2026-12-15T11:00:00.000Z",
@@ -10837,8 +10863,8 @@
      "ema200": 1.0702016476785894
     },
     "floor": 0.9833051458810006,
-    "price": 0.99,
-    "distance_pct": 0.680852139037784,
+    "price": 0.995,
+    "distance_pct": 1.1893412912551469,
     "cleared": true
    },
    "confirmation_strength": {
@@ -11001,9 +11027,9 @@
      "ema200": 0.030308617018853967
     },
     "floor": 0.02872471597972792,
-    "price": 0.02865,
-    "distance_pct": 0.26011042121583755,
-    "cleared": false
+    "price": 0.02881,
+    "distance_pct": 0.29690117852606507,
+    "cleared": true
    },
    "confirmation_strength": {
     "schema_version": 1,
@@ -11229,9 +11255,9 @@
      "ema200": 0.0000032566134271483807
     },
     "floor": 0.0000031303844381427024,
-    "price": 0.00000313,
-    "distance_pct": 0.012280860395868577,
-    "cleared": false
+    "price": 0.00000315,
+    "distance_pct": 0.6266183034354617,
+    "cleared": true
    },
    "confirmation_strength": {
     "schema_version": 1,
@@ -11392,8 +11418,8 @@
      "ema200": 0.000003257165995825235
     },
     "floor": 0.00000311,
-    "price": 0.00000313,
-    "distance_pct": 0.6430868167202647,
+    "price": 0.00000315,
+    "distance_pct": 1.2861736334405158,
     "cleared": false
    },
    "confirmation_strength": {
@@ -11643,8 +11669,8 @@
      "ema200": 0.04300826883058884
     },
     "floor": 0.04187111111111111,
-    "price": 0.04188,
-    "distance_pct": 0.021229168878044928,
+    "price": 0.04203,
+    "distance_pct": 0.37947139369493704,
     "cleared": false
    },
    "confirmation_strength": {
@@ -11871,8 +11897,8 @@
      "ema200": 58.86849371441672
     },
     "floor": 55.643600186473364,
-    "price": 55.78,
-    "distance_pct": 0.24513117963167866,
+    "price": 55.84,
+    "distance_pct": 0.3529602916929574,
     "cleared": true
    },
    "confirmation_strength": {
@@ -12029,8 +12055,8 @@
      "ema200": 58.93885195875413
     },
     "floor": 55.327777777777776,
-    "price": 55.78,
-    "distance_pct": 0.8173511396726637,
+    "price": 55.84,
+    "distance_pct": 0.9257957626267797,
     "cleared": false
    },
    "confirmation_strength": {
@@ -12237,8 +12263,8 @@
      "ema200": 1.8006603160816006
     },
     "floor": 1.6038424808758698,
-    "price": 1.593,
-    "distance_pct": 0.6760315308488807,
+    "price": 1.594,
+    "distance_pct": 0.6136812681563746,
     "cleared": false
    },
    "confirmation_strength": {
@@ -12523,8 +12549,8 @@
      "ema200": 0.20305150252648974
     },
     "floor": 0.18497970765679414,
-    "price": 0.185,
-    "distance_pct": 0.010970037450544317,
+    "price": 0.1859,
+    "distance_pct": 0.49750989168679666,
     "cleared": true
    },
    "confirmation_strength": {
@@ -12701,8 +12727,8 @@
      "ema200": 0.5827656441025489
     },
     "floor": 0.5400111111111111,
-    "price": 0.5421,
-    "distance_pct": 0.3868233163926722,
+    "price": 0.5442,
+    "distance_pct": 0.7757042036172132,
     "cleared": false
    },
    "confirmation_strength": {
@@ -12724,17 +12750,17 @@
      "rsi"
     ],
     "readings": {
-     "price": 0.542,
-     "sma9": 0.5399777777777778,
-     "smma7": 0.5444845201400081,
-     "stoch_k": 29.99346996633265,
-     "stoch_d": 22.450501797014024,
-     "rsi": 31.943582485512636,
-     "rsi6": 44.568672324608386,
-     "rsi12": 32.914565147659474,
-     "rsi24": 31.300067177619738,
-     "macd": -0.009166966881043015,
-     "macd_signal": -0.009387192887528324
+     "price": 0.5441,
+     "sma9": 0.5402111111111112,
+     "smma7": 0.5447845201400082,
+     "stoch_k": 32.47573946987873,
+     "stoch_d": 23.277924964862716,
+     "rsi": 35.83381478725154,
+     "rsi6": 52.49706184539336,
+     "rsi12": 37.37387961309695,
+     "rsi24": 33.70747274435011,
+     "macd": -0.00899944551352172,
+     "macd_signal": -0.009353688614024067
     },
     "note": "Entry conditions only. Not a signal, not a position size, and not advice to take or skip a trade.",
     "as_of": "2026-12-15T11:00:00.000Z",
@@ -12839,8 +12865,8 @@
      "ema200": 0.06899325625472702
     },
     "floor": 0.06460283992156705,
-    "price": 0.0647,
-    "distance_pct": 0.15039598654006484,
+    "price": 0.065,
+    "distance_pct": 0.6147718566476829,
     "cleared": true
    },
    "confirmation_strength": {
@@ -12862,17 +12888,17 @@
      "rsi"
     ],
     "readings": {
-     "price": 0.0647,
-     "sma9": 0.06438888888888888,
-     "smma7": 0.06461672634320094,
-     "stoch_k": 50,
-     "stoch_d": 56.121486511978844,
-     "rsi": 46.38842636148248,
-     "rsi6": 52.099153552037265,
-     "rsi12": 47.402884415714915,
-     "rsi24": 44.28514990903477,
-     "macd": -0.0005755906991934262,
-     "macd_signal": -0.0008011198909561836
+     "price": 0.065,
+     "sma9": 0.06442222222222221,
+     "smma7": 0.06465958348605808,
+     "stoch_k": 52.631578947368496,
+     "stoch_d": 56.99867949443501,
+     "rsi": 48.426943013607406,
+     "rsi6": 55.95512091131844,
+     "rsi12": 49.70863501395807,
+     "rsi24": 45.55053463115099,
+     "macd": -0.0005516590752617928,
+     "macd_signal": -0.000796333566169857
     },
     "note": "Entry conditions only. Not a signal, not a position size, and not advice to take or skip a trade.",
     "as_of": "2026-12-15T11:00:00.000Z",
@@ -12970,8 +12996,8 @@
      "ema200": 0.06899325625472702
     },
     "floor": 0.06426666666666665,
-    "price": 0.0647,
-    "distance_pct": 0.6742738589211741,
+    "price": 0.065,
+    "distance_pct": 1.1410788381742996,
     "cleared": false
    },
    "confirmation_strength": {
@@ -13381,8 +13407,8 @@
      "ema200": 0.4685345080582743
     },
     "floor": 0.49842222222222227,
-    "price": 0.2288,
-    "distance_pct": 54.09514467876411,
+    "price": 0.2304,
+    "distance_pct": 53.774131704489726,
     "cleared": false
    },
    "confirmation_strength": null,
@@ -13508,8 +13534,8 @@
      "ema200": 0.2741900293739086
     },
     "floor": 0.27779999999999994,
-    "price": 0.2785,
-    "distance_pct": 0.25197984161270326,
+    "price": 0.2784,
+    "distance_pct": 0.21598272138230565,
     "cleared": true
    },
    "confirmation_strength": {
@@ -13696,9 +13722,9 @@
      "ema200": 0.0004887784699402377
     },
     "floor": 0.0004490916260835123,
-    "price": 0.000448,
-    "distance_pct": 0.24307424590216867,
-    "cleared": false
+    "price": 0.00045,
+    "distance_pct": 0.2022691726429097,
+    "cleared": true
    },
    "confirmation_strength": null,
    "not_tracked": {
@@ -13818,8 +13844,8 @@
      "ema200": 3.9353828265447452
     },
     "floor": 3.7965847331557034,
-    "price": 3.806,
-    "distance_pct": 0.24799306497950024,
+    "price": 3.822,
+    "distance_pct": 0.6694244598927093,
     "cleared": true
    },
    "confirmation_strength": {
@@ -13958,8 +13984,8 @@
      "ema200": 3.9353826359122723
     },
     "floor": 3.771555555555556,
-    "price": 3.806,
-    "distance_pct": 0.9132689135045854,
+    "price": 3.822,
+    "distance_pct": 1.3374970539712367,
     "cleared": false
    },
    "confirmation_strength": {
@@ -14239,8 +14265,8 @@
      "ema200": 22.965330543963148
     },
     "floor": 21.543545917737756,
-    "price": 21.8249,
-    "distance_pct": 1.3059785206045968,
+    "price": 21.8493,
+    "distance_pct": 1.4192374989230656,
     "cleared": true
    },
    "confirmation_strength": {
@@ -14548,8 +14574,8 @@
      "ema200": 0.5488355189834511
     },
     "floor": 0.5546243984562519,
-    "price": 0.1931,
-    "distance_pct": 65.18364490680958,
+    "price": 0.194,
+    "distance_pct": 65.0213729255363,
     "cleared": true
    },
    "confirmation_strength": null,
@@ -14897,8 +14923,8 @@
      "ema200": 0.02673884125698427
     },
     "floor": 0.02461125331948966,
-    "price": 0.02468,
-    "distance_pct": 0.2793302706607794,
+    "price": 0.02496,
+    "distance_pct": 1.417021213763896,
     "cleared": true
    },
    "confirmation_strength": {
@@ -15048,8 +15074,8 @@
      "ema200": 0.787514446912903
     },
     "floor": 0.7455863163431672,
-    "price": 0.7499,
-    "distance_pct": 0.5785626106967587,
+    "price": 0.7514,
+    "distance_pct": 0.7797465604447781,
     "cleared": true
    },
    "confirmation_strength": {
@@ -15203,8 +15229,8 @@
      "ema200": 0.7911748481439341
     },
     "floor": 0.7410333333333334,
-    "price": 0.7499,
-    "distance_pct": 1.196527371688171,
+    "price": 0.7514,
+    "distance_pct": 1.398947415770751,
     "cleared": false
    },
    "confirmation_strength": {
@@ -15443,9 +15469,9 @@
      "ema200": 731.8203824822647
     },
     "floor": 626.8422222222222,
-    "price": 625.96,
-    "distance_pct": 0.140740714480682,
-    "cleared": true
+    "price": 628.4,
+    "distance_pct": 0.24851194169009766,
+    "cleared": false
    },
    "confirmation_strength": {
     "schema_version": 1,
@@ -15698,17 +15724,17 @@
      "rsi"
     ],
     "readings": {
-     "price": 0.626,
-     "sma9": 0.6096666666666667,
-     "smma7": 0.6133811468378029,
-     "stoch_k": 79.28227894931558,
-     "stoch_d": 63.19139815255243,
-     "rsi": 53.33706359314722,
-     "rsi6": 62.891271194363505,
-     "rsi12": 54.811630526344295,
-     "rsi24": 49.612827370054156,
-     "macd": -0.004500103562220303,
-     "macd_signal": -0.007865129861861008
+     "price": 0.633,
+     "sma9": 0.6104444444444445,
+     "smma7": 0.6143811468378029,
+     "stoch_k": 83.85744234800838,
+     "stoch_d": 64.71645261878336,
+     "rsi": 56.025068787287324,
+     "rsi6": 66.83475128491116,
+     "rsi12": 57.70398025547742,
+     "rsi24": 51.63682073802398,
+     "macd": -0.003941699003815691,
+     "macd_signal": -0.007753448950180085
     },
     "note": "Entry conditions only. Not a signal, not a position size, and not advice to take or skip a trade.",
     "as_of": "2026-12-15T11:00:00.000Z",
