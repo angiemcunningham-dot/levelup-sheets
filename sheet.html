@@ -545,32 +545,11 @@ async function load(){
   };
   const sides=pairedSides();
 
-  /* ----------------------------------------------------------------------------------------------------
-     BOTH SIDES SIDE BY SIDE (Ang, 2026-11-06). THE DROPDOWN IS DELETED, NOT HIDDEN.
-
-     What was here: `sideFlip()`, a <details class="sideflip"> that folded the second side of a pair behind
-     a "The other side of this setup" summary. That was density C, chosen by Angela on 2026-10-20 when a
-     pair was new and the quiet side was genuinely an aside.
-
-     Why it is gone. A diamond has two live sides, and the standing rule is that one side playing out or
-     being invalidated never kills the other - a 1H candle at the level can activate the second side days
-     later. A collapsed <details> teaches the opposite: it says one side is the setup and the other is a
-     footnote. On ADA today the short is TRIGGERED and the long is EXPIRED, and a member who never opens
-     the disclosure never learns the long is dead. Both sides are now open, labelled and equal.
-
-     THE ORDER IS THE LEAD ORDER AND NOTHING ELSE: TRIGGERED > WATCHING > FINISHED > DORMANT > EXPIRED,
-     from LevelUpCore.pickPairSide via leadSide() above - the one implementation all three surfaces call.
-     `sides.primary` IS the leading side, so the columns are emitted primary-then-quiet and the CSS does no
-     reordering of its own. At phone width the same source order stacks, which puts the leading side first
-     there too without a second rule deciding it.
-
-     WHAT IS SHARED AND WHAT IS NOT. Per column: its own status, its own levels, its own ladder, its own
-     live price. Once for the page: the chart, Chelsea's voice note and the disclaimers - media() was
-     already emitted once above, and the disclaimers moved out of setupHTML() to join it. */
+  /* History: 2026-10-20 density C (second side in a dropdown); 2026-11-06 two open columns; 2026-12-14 one ladder - below. */
 
   /* ONE LADDER, TWO SIDES (Ang's design 2026-12-11, Chelsea approved 2026-12-14; supersedes the 2026-11-19
      "never combined" rule for SAME-BATCH pairs only). What was here: sideColumnHTML() and a .sidepair grid of
-     two open columns, each with its own status slot, levels and ladder - and ensurePairLadder() in
+     two open columns, each with its own status slot, levels and ladder - and ensureSideColumnStates() in
      mech-feed to fill the slots. All deleted. A pair is now: one Why section with a tab per side (Chelsea's
      words for that side - Why, Levels, Warning, Confidence - under its tab; tabs, not both at once: Ang
      2026-12-14), and ONE ladder holding both sides' rows sorted by price, each row tagged with its side.
@@ -961,7 +940,7 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
   padding:13px 16px;margin:0 0 18px;line-height:1.55}
 /* .sideflip-retired{...} and its .is-win override were deleted here (Ang, 2026-11-06). They styled the
    note at the top of the dropdown's body; there is no dropdown, and the trailing column's own
-   .sidecol-state carries that fact with the tone from levelup-words.js. */
+   the page-top headline carries that fact with the tone from levelup-words.js. */
 /* 2026-10-22: the confirmation strength meter. Red/amber/green on Chelsea's four words; see the comment on
    ensureStrengthMeter() for why the gate can make this disappear on a live trade. */
 /* 2026-10-22: a reached level says so ON THE LADDER, not only in the headline. AVAX|LONG hit TP1 and its
@@ -1024,7 +1003,6 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
 /* Each column of a pair numbers its own sections from 1 (2026-11-06, replacing details.sideflip which did
    the same job for the folded side). Otherwise a paired ADA page runs 1..7 down the left column and 8..11
    down the right, which reads as one list of eleven sections across two columns instead of two setups. */
-.sidecol{counter-reset:sect}
 .sect{display:flex;align-items:center;gap:10px;margin:30px 0 0;padding:11px 18px;background:var(--ink);border-radius:4px 4px 0 0}
 .sect .bar{display:none}
 .sect h2{color:#fff;font-size:13px;letter-spacing:.15em}
@@ -2042,14 +2020,7 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
          they carried (2026-10-29) is carried by the column's `tone-complete` class instead, and the test
          that pinned it moved with it: see SBS-7 in test/pair-side-by-side.test.js. */
     }
-    /* EACH COLUMN'S STATUS, FROM THE FUNCTION THAT WRITES THE HEADLINE (Ang + reviewer, 2026-11-06).
-       The base render emits an empty .sidecol-state-slot per column carrying only its side. This fills it
-       by calling resolveCurrentState(ASSET_, dir, {includeWatching:true}) - the SAME composer, the same
-       words table, the same lifecycle read the headline uses. The only thing this function decides is
-       where the sentence goes.
-       Idempotent like every other ensure* here: it rewrites the slot's contents from scratch, so a second
-       pass after a feed refresh cannot stack two strips or leave a stale one behind. */
-    /* ensurePairLadder() WAS DELETED HERE (2026-12-14): it filled the two columns' status slots, and the
+    /* ensureSideColumnStates() WAS DELETED HERE (2026-12-14): it filled the two columns' status slots, and the
        columns are gone. The combined page's one status is the page-top headline, composed once by
        resolveCurrentState() for the leading side, exactly as before. */
     /* THE PAIR LADDER'S FOLD PASS (Ang's rules 2026-12-11, Chelsea 2026-12-14). Reads the monitor's per-side
@@ -2104,7 +2075,12 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
             line = document.createElement('div');
             line.className = 'row fold';
             line.setAttribute('data-dir', dir);
-            line.innerHTML = '<div class="dot d-fold"></div><div><div class="rl"><span class="caret">&#9656;</span> <span class="fold-text"></span></div><div class="rn fold-sub"></div></div><div class="rp"><small>folded</small></div>';
+            var dot = document.createElement('div'); dot.className = 'dot d-fold'; line.appendChild(dot);
+            var mid = document.createElement('div'); var rl = document.createElement('div'); rl.className = 'rl';
+            var caret = document.createElement('span'); caret.className = 'caret'; caret.textContent = '▸'; rl.appendChild(caret);
+            var ftx = document.createElement('span'); ftx.className = 'fold-text'; rl.appendChild(ftx); mid.appendChild(rl);
+            var fsb = document.createElement('div'); fsb.className = 'rn fold-sub'; mid.appendChild(fsb); line.appendChild(mid);
+            var rp = document.createElement('div'); rp.className = 'rp'; var sm = document.createElement('small'); sm.textContent = 'folded'; rp.appendChild(sm); line.appendChild(rp);
             if (line.addEventListener) line.addEventListener('click', function () { lad.classList.toggle('open-' + dir); });
           }
           var ft = line.querySelector('.fold-text'); if (ft && ft.textContent !== text) ft.textContent = text;
@@ -2496,7 +2472,7 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
       if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(el, anchor.nextSibling);
       else { var app2 = document.getElementById('app'); if (app2) app2.appendChild(el); }
     }
-    function applyAll() { ensure(); ensureStaleTradeNotice(); ensureHeadline(); ensureReadiness(); ensureSixLineFlag(); ensureSideTruth(); ensureSideColumnStates(); ensureStrengthMeter(); ensureLadderHits(); ensureNowRowTruth(); ensureHeroState(); suppressStaleChip(); ensureAttnChip(); loadLivePrice(); loadReadinessPrice(); }
+    function applyAll() { ensure(); ensureStaleTradeNotice(); ensureHeadline(); ensureReadiness(); ensureSixLineFlag(); ensureSideTruth(); ensurePairLadder(); ensureStrengthMeter(); ensureLadderHits(); ensureNowRowTruth(); ensureHeroState(); suppressStaleChip(); ensureAttnChip(); loadLivePrice(); loadReadinessPrice(); }
     var obs = new MutationObserver(function () { obs.disconnect(); applyAll(); obs.observe(app, { childList: true }); });
     function load() { return fetchFeed().then(function (f) { feed = f; applyAll(); }); }
     load();
@@ -2509,7 +2485,7 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
        check on its own short interval - it is two DOM reads and a class toggle. */
     setInterval(ensureNowRowTruth, 2000);
     obs.observe(app, { childList: true });
-    window.__mechFeed = { get: function () { return feed; }, mechanicalFor: mechanicalFor, getCurrentInstanceKey: function () { return currentInstanceKey; }, resolveCurrentState: resolveCurrentState, directionFor: directionFor, ensure: ensure, ensureHeadline: ensureHeadline, suppressStaleChip: suppressStaleChip, attnTarget: attnTarget, attnChipHtml: attnChipHtml, ensureAttnChip: ensureAttnChip, loadLivePrice: loadLivePrice, coinEligible: coinEligible, coinBadgeHtml: coinBadgeHtml, ensureCoinHero: ensureCoinHero, triggerMarkerHtml: triggerMarkerHtml, conditionalTrigger: conditionalTrigger, readinessHtml: readinessHtml, ensureReadiness: ensureReadiness, loadReadinessPrice: loadReadinessPrice, panelHtml: panelHtml, sixLineReadinessFor: sixLineReadinessFor, ensureSixLineFlag: ensureSixLineFlag, ensureLadderHits: ensureLadderHits, shownSideFor: shownSideFor, ensureSideTruth: ensureSideTruth, ensureSideColumnStates: ensureSideColumnStates, cardStateFor: cardStateFor, feedEntryFor: feedEntryFor, ensureStaleTradeNotice: ensureStaleTradeNotice, ensureHeroState: ensureHeroState, ensureNowRowTruth: ensureNowRowTruth, ensureStrengthMeter: ensureStrengthMeter };   // test hook (read-only)
+    window.__mechFeed = { get: function () { return feed; }, mechanicalFor: mechanicalFor, getCurrentInstanceKey: function () { return currentInstanceKey; }, resolveCurrentState: resolveCurrentState, directionFor: directionFor, ensure: ensure, ensureHeadline: ensureHeadline, suppressStaleChip: suppressStaleChip, attnTarget: attnTarget, attnChipHtml: attnChipHtml, ensureAttnChip: ensureAttnChip, loadLivePrice: loadLivePrice, coinEligible: coinEligible, coinBadgeHtml: coinBadgeHtml, ensureCoinHero: ensureCoinHero, triggerMarkerHtml: triggerMarkerHtml, conditionalTrigger: conditionalTrigger, readinessHtml: readinessHtml, ensureReadiness: ensureReadiness, loadReadinessPrice: loadReadinessPrice, panelHtml: panelHtml, sixLineReadinessFor: sixLineReadinessFor, ensureSixLineFlag: ensureSixLineFlag, ensureLadderHits: ensureLadderHits, shownSideFor: shownSideFor, ensureSideTruth: ensureSideTruth, ensurePairLadder: ensurePairLadder, cardStateFor: cardStateFor, feedEntryFor: feedEntryFor, ensureStaleTradeNotice: ensureStaleTradeNotice, ensureHeroState: ensureHeroState, ensureNowRowTruth: ensureNowRowTruth, ensureStrengthMeter: ensureStrengthMeter };   // test hook (read-only)
   } catch (e) { if (window.console) console.warn('mechanical feed addon disabled:', e); }
 })();
 </script>
