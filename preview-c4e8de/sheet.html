@@ -94,7 +94,7 @@ h1 em{font-style:normal;color:var(--pink)}
 .rl .sidetag.d-long{color:var(--green-d)}.rl .sidetag.d-short{color:var(--red-d)}
 .ladder.pair .row.stop-pending{display:none}
 .ladder.pair .row.is-folded{display:none}
-.ladder.pair.open-long .row.is-folded[data-dir="long"],.ladder.pair.open-short .row.is-folded[data-dir="short"]{display:grid;opacity:.5}
+.ladder.pair.open-long .row.is-folded[data-dir="long"]:not(.stop-pending),.ladder.pair.open-short .row.is-folded[data-dir="short"]:not(.stop-pending){display:grid;opacity:.5}   /* opening a fold never reveals a stop its side has not earned */
 .ladder.pair .row.fold{cursor:pointer;background:#F6F6F9}
 .ladder.pair .row.fold .rl{color:#6c7488;font-size:12px}.ladder.pair .row.fold .rn{color:#9aa1b2}.ladder.pair .row.fold .rp small{color:#9aa1b2}
 .ladder.pair .row.fold .caret{display:inline-block;transition:transform .15s}
