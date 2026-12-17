@@ -77,28 +77,30 @@ h1 em{font-style:normal;color:var(--pink)}
    .sideflip, its summary, its marker and .flipbody - are DELETED, not overridden: the dropdown is gone
    from the markup, so a rule for it could only rot. Two equal columns, the leading side first in SOURCE
    order so that the phone stack needs no second rule to decide which comes first. */
-.sidepair{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start;margin-top:4px}
-.sidepair-note{font-size:13px;line-height:1.55;color:#6c7488;margin:22px 0 0}
-.sidecol{min-width:0}                                 /* a grid item must be allowed to shrink or the ladder forces overflow */
-.sidecol-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:30px;padding-bottom:10px;border-bottom:2px solid var(--line)}
-.sidecol-pub{font-size:11.5px;color:#6c7488}
-.sidecol-badge{font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--pink);
-  border:1px solid var(--pink-line);border-radius:999px;padding:2px 8px}
-/* The column's own status. Tone classes mirror levelup-words.js `tone` one-to-one - no condition picks
-   them and none of them judges the state; they are the look of the words. */
-.sidecol-state{margin-top:12px;padding:11px 14px;border-left:5px solid var(--line);border-radius:0 8px 8px 0;background:#F6F6F9}
-.sidecol-state-h{font-family:Archivo,sans-serif;font-weight:900;font-size:14px;letter-spacing:.04em;color:var(--ink)}
-.sidecol-state-sub{margin:6px 0 0;font-size:12.5px;line-height:1.55;color:#4C5663}
-.sidecol-state.tone-active{border-left-color:var(--green);background:#F2FCF6}
-.sidecol-state.tone-active .sidecol-state-h{color:var(--green-d)}
-.sidecol-state.tone-complete{border-left-color:var(--pink);background:rgba(250,3,152,.06)}
-.sidecol-state.tone-complete .sidecol-state-h{color:var(--pink)}
-.sidecol-state.tone-stopped{border-left-color:var(--red);background:rgba(239,68,68,.06)}
-.sidecol-state.tone-stopped .sidecol-state-h{color:var(--red-d)}
-.sidecol-state.tone-watch{border-left-color:var(--pink);background:#FFF4FA}
-.sidecol-state.tone-watch .sidecol-state-h{color:#A4006A}
-.sidecol-state.tone-expired,.sidecol-state.tone-closed{border-left-color:#9aa1b2;background:#F1F2F6}
-.sidecol-state.tone-expired .sidecol-state-h,.sidecol-state.tone-closed .sidecol-state-h{color:#4C5663}
+/* ONE LADDER, TWO SIDES (Ang's design 2026-12-11, Chelsea approved 2026-12-14). The two open columns of
+   2026-11-06 (.sidepair / .sidecol / .sidecol-state) are DELETED, not hidden. A pair is one Why section with
+   two tabs and ONE ladder sorted by price, both sides' rows interleaved. A side that is not in play folds
+   into one line (nothing crossed out) and opens on a tap; a stop row shows only once its side has fired. */
+.pairnote{font-size:13px;line-height:1.55;color:#6c7488;margin:22px 0 0}
+.whytabs{display:flex;gap:6px;margin:12px 0 10px}
+.whytab{font-family:Archivo,sans-serif;font-weight:800;font-size:11px;letter-spacing:.07em;text-transform:uppercase;border:1.5px solid var(--line);background:transparent;color:#6c7488;padding:6px 12px;border-radius:999px;cursor:pointer}
+.whytab[aria-selected="true"].d-long{border-color:var(--green);color:var(--green-d);background:#F2FCF6}
+.whytab[aria-selected="true"].d-short{border-color:var(--red);color:var(--red-d);background:rgba(239,68,68,.06)}
+.whytab.is-folded{opacity:.5}
+.whytab:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.whypanel[hidden]{display:none}
+.whypub{font-size:11.5px;color:#6c7488;margin:0 0 4px}
+.rl .sidetag{display:inline-block;margin-left:8px;font-size:9px;letter-spacing:.1em;padding:2px 6px;border-radius:999px;border:1px solid currentColor;vertical-align:middle}
+.rl .sidetag.d-long{color:var(--green-d)}.rl .sidetag.d-short{color:var(--red-d)}
+.ladder.pair .row.stop-pending{display:none}
+.ladder.pair .row.is-folded{display:none}
+.ladder.pair.open-long .row.is-folded[data-dir="long"],.ladder.pair.open-short .row.is-folded[data-dir="short"]{display:grid;opacity:.5}
+.ladder.pair .row.fold{cursor:pointer;background:#F6F6F9}
+.ladder.pair .row.fold .rl{color:#6c7488;font-size:12px}.ladder.pair .row.fold .rn{color:#9aa1b2}.ladder.pair .row.fold .rp small{color:#9aa1b2}
+.ladder.pair .row.fold .caret{display:inline-block;transition:transform .15s}
+.ladder.pair.open-long .row.fold[data-dir="long"] .caret,.ladder.pair.open-short .row.fold[data-dir="short"] .caret{transform:rotate(90deg)}
+.dot.d-fold{background:#C9CCD6}
+@media(prefers-reduced-motion:reduce){.ladder.pair .row.fold .caret{transition:none}}
 .page-levels-note{margin-top:18px}
 .dirtag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.06em}
 .dirtag.d-long{background:#e7f4ee;color:#0f7a52}
@@ -147,7 +149,7 @@ audio,iframe.audio{width:100%;margin-top:10px;border:0;height:80px}
    comes first, so the phone can never disagree with the desktop about that. Collapsing either side here
    would reintroduce the dropdown on the device most members read the board on. Breakpoint is 860px, not
    640px: two ladders with a price column stop fitting well before the page's other mobile rules kick in. */
-@media(max-width:860px){.sidepair{grid-template-columns:1fr;gap:10px}}
+/* the 860px .sidepair stack rule went with the columns (2026-12-14) */
 </style>
 <style id="att-css">
 /* ===== LIVE ATTENTION (staging addon) — presentation only; tiers map 1:1 to the monitor's attention bands ===== */
@@ -485,16 +487,24 @@ async function load(){
      trigger readiness, entry strength, the six-line note) anchor on that id and describe the side the
      headline speaks for. Every ladder, leading or not, now carries `data-dir` and its own live price -
      see livePrice() and the per-ladder passes in mech-feed. `dir` is null on a single-sided asset. */
-  const setupHTML=(Srow,primary,dir)=>{let x="";const Lrows=levels(Srow);
+  /* PER-SIDE WORDS and THE LADDER are separate pieces (one ladder, two sides - Chelsea 2026-12-14). A single-sided
+     page assembles them in the order it always had - Why, Levels, Ladder, Warning, Confidence - and its output is
+     byte-identical to before. A pair renders the words per side under tabs and ONE ladder holding both sides. */
+  const whyLevelsHTML=(Srow)=>{let x="";
     if(get(Srow,"why"))x+=`<div class="sect"><div class="bar"></div><h2>Why</h2></div><div class="card"><p>${esc(clarifyPileLanguage(get(Srow,"why")))}</p></div>`;
     const T=[1,2,3].map(i=>get(Srow,"trigger "+i)).filter(Boolean);
     if(T.length){x+=`<div class="sect"><div class="bar"></div><h2>The Levels</h2></div>`;T.forEach((t,i)=>x+=`<div class="card soft"><h3>Trigger ${i+1}</h3><p>${esc(t)}</p></div>`);}
-    if(Lrows.length){x+=`<div class="sect"><div class="bar"></div><h2>The Ladder</h2><div class="hint">live price</div></div><div class="ladder"${primary?` id="ladder"`:""}${dir?` data-dir="${esc(String(dir).toLowerCase())}"`:""}>`;
-      const rowsH=Lrows.map(l=>`<div class="row" data-p="${l.price}"><div class="dot d-${l.kind}"></div><div><div class="rl">${esc(l.role)}</div><div class="rn">${esc(l.note)}</div></div><div class="rp">${fmt(l.price)}<small>${l.kind==="tp"?"target":l.kind==="stop"?"invalidation":"level"}</small></div></div>`);
-      x+=rowsH.join("")+`</div>`;}
+    return x;};
+  const warnConfHTML=(Srow)=>{let x="";
     if(get(Srow,"warning"))x+=`<div class="sect"><div class="bar"></div><h2>Warning</h2></div><div class="warn"><div class="wh">Heads up</div><div class="wb">${esc(get(Srow,"warning"))}</div></div>`;
     if(get(Srow,"confidence up")||get(Srow,"confidence down"))x+=`<div class="sect"><div class="bar"></div><h2>Confidence Check</h2></div><div class="grid2"><div class="inv up"><div class="ih">▲ Confidence up</div><div class="ib">${esc(get(Srow,"confidence up"))}</div></div><div class="inv dn"><div class="ih">▼ Confidence down</div><div class="ib">${esc(get(Srow,"confidence down"))}</div></div></div>`;
     return x;};
+  /* A single-sided row is byte-identical to before. Only a PAIR row carries its side, its kind (for the stop
+     rule) and data-role (the level name for the hit-mark pass, so the side tag inside the label can never
+     change which level a mark lands on). */
+  const ladderRowHTML=(l,dir)=>`<div class="row" data-p="${l.price}"${dir?` data-kind="${esc(l.kind)}" data-dir="${esc(dir)}"`:""}><div class="dot d-${l.kind}"></div><div><div class="rl"${dir?` data-role="${esc(l.role)}"`:""}>${esc(l.role)}${dir?`<span class="sidetag d-${esc(dir)}">${esc(String(dir).toUpperCase())}</span>`:""}</div><div class="rn">${esc(l.note)}</div></div><div class="rp">${fmt(l.price)}<small>${l.kind==="tp"?"target":l.kind==="stop"?"invalidation":"level"}</small></div></div>`;
+  const ladderHTML=(rowsH,primary,a)=>rowsH.length?`<div class="sect"><div class="bar"></div><h2>The Ladder</h2><div class="hint">live price</div></div><div class="ladder${a&&a.pair?" pair":""}"${primary?` id="ladder"`:""}${a&&a.dir?` data-dir="${esc(String(a.dir).toLowerCase())}"`:""}${a&&a.pair?` data-pair="1" data-lead="${esc(a.lead)}"`:""}>${rowsH.join("")}</div>`:"";
+  const setupHTML=(Srow,primary,dir)=>whyLevelsHTML(Srow)+ladderHTML(levels(Srow).map(l=>ladderRowHTML(l,null)),primary,{dir})+warnConfHTML(Srow);
 
   /* ----------------------------------------------------------------------------------------------------
      TWO-SIDED SETUPS (2026-10-21). Chelsea published a LONG and a SHORT on AVAX and on UNI within seconds
@@ -546,64 +556,41 @@ async function load(){
   };
   const sides=pairedSides();
 
-  /* ----------------------------------------------------------------------------------------------------
-     BOTH SIDES SIDE BY SIDE (Ang, 2026-11-06). THE DROPDOWN IS DELETED, NOT HIDDEN.
+  /* History: 2026-10-20 density C (second side in a dropdown); 2026-11-06 two open columns; 2026-12-14 one ladder - below. */
 
-     What was here: `sideFlip()`, a <details class="sideflip"> that folded the second side of a pair behind
-     a "The other side of this setup" summary. That was density C, chosen by Angela on 2026-10-20 when a
-     pair was new and the quiet side was genuinely an aside.
-
-     Why it is gone. A diamond has two live sides, and the standing rule is that one side playing out or
-     being invalidated never kills the other - a 1H candle at the level can activate the second side days
-     later. A collapsed <details> teaches the opposite: it says one side is the setup and the other is a
-     footnote. On ADA today the short is TRIGGERED and the long is EXPIRED, and a member who never opens
-     the disclosure never learns the long is dead. Both sides are now open, labelled and equal.
-
-     THE ORDER IS THE LEAD ORDER AND NOTHING ELSE: TRIGGERED > WATCHING > FINISHED > DORMANT > EXPIRED,
-     from LevelUpCore.pickPairSide via leadSide() above - the one implementation all three surfaces call.
-     `sides.primary` IS the leading side, so the columns are emitted primary-then-quiet and the CSS does no
-     reordering of its own. At phone width the same source order stacks, which puts the leading side first
-     there too without a second rule deciding it.
-
-     WHAT IS SHARED AND WHAT IS NOT. Per column: its own status, its own levels, its own ladder, its own
-     live price. Once for the page: the chart, Chelsea's voice note and the disclaimers - media() was
-     already emitted once above, and the disclaimers moved out of setupHTML() to join it. */
-
-  /* THE COLUMN'S STATUS IS NOT COMPOSED HERE. THIS IS A SLOT, AND THAT IS THE WHOLE POINT.
-     (Ang + reviewer, 2026-11-06: "a column's status must use the SAME words as the page-top headline for
-     that side - call the same composer; do not write a second one.")
-
-     What was here: sideStatusHTML(), which read the side's card_state and worded it from
-     LevelUpWords itself. It used the one WORDS table but it was a second COMPOSER, and the two did not
-     agree: the headline reads the lifecycle and says "ACTIVE SHORT - TP1 REACHED", while this one left
-     {PROGRESS} at its no-progress form and said "ACTIVE SHORT - CONDITION MET" a few hundred pixels
-     below it. Ang saw both sentences on one screen on the first preview. A member cannot be expected to
-     work out that they describe the same trade.
-
-     So the base render emits an EMPTY slot carrying only the side it belongs to, and mech-feed's
-     ensureSideColumnStates() fills it by calling resolveCurrentState(ASSET_, dir) - the identical
-     function, with the identical arguments, that writes the headline. One composer, two surfaces.
-     If mech-feed never runs (no feed, a parse failure), the slot stays empty and the column renders with
-     its levels and ladder and no status - the same degradation every other ensure* pass has. */
-
-  /* One function, both columns. `lead` only marks which one the page-top headline speaks for; it changes
-     no words and decides nothing. The member-visible claim on the trailing column is its own card_state,
-     not "this one matters less". */
-  const sideColumnHTML=(s,lead)=>`<section class="sidecol${lead?" is-lead":""}" data-dir="${esc(String(s.dir).toLowerCase())}">`
-    +`<header class="sidecol-h"><span class="dirtag d-${esc(String(s.dir).toLowerCase())}">${esc(String(s.dir).toUpperCase())}</span>`
-    +`<span class="sidecol-pub">published ${esc(stamp(get(s.row,"timestamp")))}</span>`
-    /* Short enough to sit on ONE line beside the tag and the timestamp. The first build read "status at
-       the top of this page", which wrapped, so the leading column's header was two lines and the trailing
-       one was one - and every section bar below them sat at a different height between the columns. */
-    +(lead?`<span class="sidecol-badge">leads this page</span>`:"")+`</header>`
-    +`<div class="sidecol-state-slot" data-dir="${esc(String(s.dir).toLowerCase())}"></div>`
-    +setupHTML(s.row,lead,s.dir)
-    +`</section>`;
-
-  const bodyHTML=()=>(sides
-    ?`<p class="sidepair-note">Chelsea published both sides of this setup. Each column below is its own trade with its own status, levels and ladder - one side playing out does not end the other.</p>`
-      +`<div class="sidepair">${sideColumnHTML(sides.primary,true)}${sideColumnHTML(sides.quiet,false)}</div>`
-    :setupHTML(S,true,null))
+  /* ONE LADDER, TWO SIDES (Ang's design 2026-12-11, Chelsea approved 2026-12-14; supersedes the 2026-11-19
+     "never combined" rule for SAME-BATCH pairs only). What was here: sideColumnHTML() and a .sidepair grid of
+     two open columns, each with its own status slot, levels and ladder - and ensureSideColumnStates() in
+     mech-feed to fill the slots. All deleted. A pair is now: one Why section with a tab per side (Chelsea's
+     words for that side - Why, Levels, Warning, Confidence - under its tab; tabs, not both at once: Ang
+     2026-12-14), and ONE ladder holding both sides' rows sorted by price, each row tagged with its side.
+     The base render draws every row; what a member SEES of each side (a stop only once that side fired, a
+     side folded when the other beat it to the trigger or banked its first target) is decided once, in
+     mech-feed's ensurePairLadder(), from the monitor's per-side facts - the same place the hit marks come from.
+     THE COMBINED PAGE EXISTS ONLY WHILE NEITHER SIDE HAS FINISHED. The moment one side finishes the two trades
+     go their own way (the split): the finished side is its own card in Previous Calls, and this page shows the
+     one side its link asked for, exactly as an unpaired page does. "Finished" is the parser's predicate
+     (LevelUpCore.cardStateIsFinished), not a list of states written here. No core loaded means no split, which
+     is the same "say nothing" fallback every other feed-dependent decision on this page has. */
+  const pairFinished=()=>{const Core=(typeof window!=="undefined"&&window.LevelUpCore)||null;const fin=Core&&Core.cardStateIsFinished;
+    if(!sides||!fin)return false;return [sides.primary.dir,sides.quiet.dir].some(d=>fin(sideCardState(d)));};
+  /* WHICH TAB IS OPEN: the member's last tap wins (document.body.dataset.whyUser, set by the click handler
+     below and read by mech-feed's fold pass too); otherwise the leading side. load() re-renders every 60s, so
+     the choice has to live outside the markup. */
+  const whyTabPick=()=>{const u=(document.body&&document.body.dataset&&document.body.dataset.whyUser)||null;
+    return (u&&sides&&[sides.primary.dir,sides.quiet.dir].indexOf(u)>=0)?u:(sides?sides.primary.dir:null);};
+  const pairWhyHTML=()=>{const pick=whyTabPick();
+    const tab=(s)=>`<button type="button" class="whytab d-${esc(s.dir)}" role="tab" data-dir="${esc(s.dir)}" aria-selected="${s.dir===pick?"true":"false"}">${s.dir==="long"?"&#9650; Long":"&#9660; Short"}</button>`;
+    const panel=(s)=>`<div class="whypanel" data-dir="${esc(s.dir)}"${s.dir===pick?"":" hidden"}><div class="whypub">published ${esc(stamp(get(s.row,"timestamp")))}</div>${whyLevelsHTML(s.row)}${warnConfHTML(s.row)}</div>`;
+    return `<div class="whytabs" role="tablist">${tab(sides.primary)}${tab(sides.quiet)}</div>${panel(sides.primary)}${panel(sides.quiet)}`;};
+  /* One price axis. Both sides' levels, each row tagged with its side, sorted high to low - the long's targets
+     land above, the short's below, and the triggers either side of wherever NOW falls. */
+  const pairLadderHTML=()=>{const rows=[sides.primary,sides.quiet].flatMap(s=>levels(s.row).map(l=>({l,dir:s.dir}))).sort((a,b)=>b.l.price-a.l.price);
+    return ladderHTML(rows.map(r=>ladderRowHTML(r.l,r.dir)),true,{pair:true,lead:sides.primary.dir});};
+  const bodyHTML=()=>(sides&&!pairFinished()
+    ?`<p class="pairnote">Chelsea published both sides of this setup. One ladder below holds both: long targets above, short targets below, the live price between them. The side that fires leads; the other folds until it is in play, and a tap opens it.</p>`
+      +pairWhyHTML()+pairLadderHTML()
+    :setupHTML(sides?sides.primary.row:S,true,null))
     +sharedDisclaimerHTML();
   if(noTradeLike){
     if(hasSetup){
@@ -668,6 +655,11 @@ async function livePrice(L){
     if(!placed)lad.appendChild(row);
   }
 }
+/* The Why tabs of a pair. One delegated listener; the pick is remembered on <body> so a re-render keeps it. */
+if(typeof document!=="undefined"&&document.addEventListener)document.addEventListener("click",e=>{const b=e.target&&e.target.closest&&e.target.closest(".whytab");if(!b)return;const d=b.getAttribute("data-dir");
+  document.querySelectorAll(".whytab").forEach(t=>t.setAttribute("aria-selected",t.getAttribute("data-dir")===d?"true":"false"));
+  document.querySelectorAll(".whypanel").forEach(p=>{p.hidden=p.getAttribute("data-dir")!==d;});
+  if(document.body&&document.body.dataset)document.body.dataset.whyUser=d;});
 load();setInterval(load,60000);setInterval(()=>livePrice(),30000);
 </script>
 <script id="att-core" src="levelup-core.js"></script>
@@ -959,7 +951,7 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
   padding:13px 16px;margin:0 0 18px;line-height:1.55}
 /* .sideflip-retired{...} and its .is-win override were deleted here (Ang, 2026-11-06). They styled the
    note at the top of the dropdown's body; there is no dropdown, and the trailing column's own
-   .sidecol-state carries that fact with the tone from levelup-words.js. */
+   the page-top headline carries that fact with the tone from levelup-words.js. */
 /* 2026-10-22: the confirmation strength meter. Red/amber/green on Chelsea's four words; see the comment on
    ensureStrengthMeter() for why the gate can make this disappear on a live trade. */
 /* 2026-10-22: a reached level says so ON THE LADDER, not only in the headline. AVAX|LONG hit TP1 and its
@@ -1022,7 +1014,6 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
 /* Each column of a pair numbers its own sections from 1 (2026-11-06, replacing details.sideflip which did
    the same job for the folded side). Otherwise a paired ADA page runs 1..7 down the left column and 8..11
    down the right, which reads as one list of eleven sections across two columns instead of two setups. */
-.sidecol{counter-reset:sect}
 .sect{display:flex;align-items:center;gap:10px;margin:30px 0 0;padding:11px 18px;background:var(--ink);border-radius:4px 4px 0 0}
 .sect .bar{display:none}
 .sect h2{color:#fff;font-size:13px;letter-spacing:.15em}
@@ -2040,27 +2031,85 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
          they carried (2026-10-29) is carried by the column's `tone-complete` class instead, and the test
          that pinned it moved with it: see SBS-7 in test/pair-side-by-side.test.js. */
     }
-    /* EACH COLUMN'S STATUS, FROM THE FUNCTION THAT WRITES THE HEADLINE (Ang + reviewer, 2026-11-06).
-       The base render emits an empty .sidecol-state-slot per column carrying only its side. This fills it
-       by calling resolveCurrentState(ASSET_, dir, {includeWatching:true}) - the SAME composer, the same
-       words table, the same lifecycle read the headline uses. The only thing this function decides is
-       where the sentence goes.
-       Idempotent like every other ensure* here: it rewrites the slot's contents from scratch, so a second
-       pass after a feed refresh cannot stack two strips or leave a stale one behind. */
-    function ensureSideColumnStates() {
-      var slots = document.querySelectorAll('.sidecol-state-slot');
-      Array.prototype.forEach.call(slots || [], function (slot) {
-        var dir = slot.getAttribute && slot.getAttribute('data-dir');
-        if (!dir) return;
-        var r = null;
-        try { r = resolveCurrentState(ASSET_, dir, { includeWatching: true }); } catch (e) { r = null; }
-        if (!r || !r.text) { if (slot.innerHTML !== '') slot.innerHTML = ''; return; }
-        var html = '<div class="sidecol-state' + (r.kind ? ' tone-' + escH(r.kind) : '') + '">'
-          + '<div class="sidecol-state-h">' + escH(r.text) + '</div>'
-          + (r.note ? '<p class="sidecol-state-sub">' + escH(r.note) + '</p>' : '')
-          + '</div>';
-        if (slot.innerHTML !== html) slot.innerHTML = html;
+    /* ensureSideColumnStates() WAS DELETED HERE (2026-12-14): it filled the two columns' status slots, and the
+       columns are gone. The combined page's one status is the page-top headline, composed once by
+       resolveCurrentState() for the leading side, exactly as before. */
+    /* THE PAIR LADDER'S FOLD PASS (Ang's rules 2026-12-11, Chelsea 2026-12-14). Reads the monitor's per-side
+       facts and nothing else: did the side fire, how many targets has it banked. Decides, once, for both sides:
+         - a STOP row shows only once its own side has fired (a stop belongs to a trade; no trade, no stop);
+         - a side FOLDS when the other side beat it to the trigger, OR the moment the other side banks its first
+           target. Folded rows are hidden behind ONE line placed where the side's top level falls; a tap opens
+           them, dimmed, nothing crossed out. The line says why, in words from levelup-words.js PAIR_FOLD;
+         - the Why follows the ladder: a folded side's tab dims, and unless the member has tapped a tab, the
+           side in play is the open one.
+       Idempotent and insert-only like every ensure* here. Without both sides' facts it says nothing. */
+    function pairFacts(dir) {
+      var picked = entryForLadder(dir);
+      if (!picked || !picked.entry || !feedInstanceCurrent(ASSET_, picked.entry)) return null;
+      var lc = picked.entry.lifecycle || null;
+      var fired = !!(lc && lc.trigger && lc.trigger.reached_at);
+      var tps = ((lc && lc.targets) || []).filter(function (t) { return t && t.reached_at; }).length;
+      return { state: ladderCardState(dir, picked), fired: fired, tps: tps };
+    }
+    function pairFolds(Lf, Sf) {
+      return { long: (Sf.fired && !Lf.fired) || Sf.tps > 0, short: (Lf.fired && !Sf.fired) || Lf.tps > 0 };
+    }
+    function ensurePairLadder() {
+      var lads = document.querySelectorAll('.ladder[data-pair]');
+      if (!lads || !lads.length) return;
+      var W = window.LevelUpWords, F = (W && W.PAIR_FOLD) || null;
+      var Lf = pairFacts('long'), Sf = pairFacts('short');
+      if (!Lf || !Sf) return;
+      var folded = pairFolds(Lf, Sf);
+      var reason = function (dir) {
+        var f = dir === 'long' ? Lf : Sf;
+        return f.fired ? (F ? F.behind : 'Behind - the other side leads') : (F ? F.not_in_play : 'Not in play right now');
+      };
+      Array.prototype.forEach.call(lads, function (lad) {
+        ['long', 'short'].forEach(function (dir) {
+          var f = dir === 'long' ? Lf : Sf;
+          var rows = Array.prototype.filter.call(lad.querySelectorAll('.row'), function (r) {
+            return r.getAttribute && r.getAttribute('data-dir') === dir && !(r.classList && r.classList.contains('fold'));
+          });
+          rows.forEach(function (r) {
+            var isStop = (r.getAttribute('data-kind') || '') === 'stop';
+            r.classList.toggle('stop-pending', isStop && !f.fired);
+            r.classList.toggle('is-folded', !!folded[dir]);
+          });
+          var line = null;
+          Array.prototype.forEach.call(lad.querySelectorAll('.row.fold'), function (r) { if (!line && r.getAttribute('data-dir') === dir) line = r; });
+          if (!folded[dir]) { if (line) line.remove(); return; }
+          var shown = rows.filter(function (r) { return !r.classList.contains('stop-pending'); });
+          var text = (dir === 'long' ? 'LONG SIDE' : 'SHORT SIDE') + ' \u00b7 ' + reason(dir);
+          var sub = shown.length + ' levels \u00b7 ' + (F ? F.open : 'tap to open');
+          if (!line) {
+            line = document.createElement('div');
+            line.className = 'row fold';
+            line.setAttribute('data-dir', dir);
+            var dot = document.createElement('div'); dot.className = 'dot d-fold'; line.appendChild(dot);
+            var mid = document.createElement('div'); var rl = document.createElement('div'); rl.className = 'rl';
+            var caret = document.createElement('span'); caret.className = 'caret'; caret.textContent = '▸'; rl.appendChild(caret);
+            var ftx = document.createElement('span'); ftx.className = 'fold-text'; rl.appendChild(ftx); mid.appendChild(rl);
+            var fsb = document.createElement('div'); fsb.className = 'rn fold-sub'; mid.appendChild(fsb); line.appendChild(mid);
+            var rp = document.createElement('div'); rp.className = 'rp'; var sm = document.createElement('small'); sm.textContent = 'folded'; rp.appendChild(sm); line.appendChild(rp);
+            if (line.addEventListener) line.addEventListener('click', function () { lad.classList.toggle('open-' + dir); });
+          }
+          var ft = line.querySelector('.fold-text'); if (ft && ft.textContent !== text) ft.textContent = text;
+          var fs = line.querySelector('.fold-sub'); if (fs && fs.textContent !== sub) fs.textContent = sub;
+          var first = shown[0] || rows[0];
+          if (first && line.nextSibling !== first) lad.insertBefore(line, first);
+        });
       });
+      var tabs = document.querySelectorAll('.whytab');
+      var userPick = document.body && document.body.dataset && document.body.dataset.whyUser;
+      Array.prototype.forEach.call(tabs || [], function (t) { t.classList.toggle('is-folded', !!folded[t.getAttribute('data-dir')]); });
+      if (!userPick) {
+        var live = folded.long && !folded.short ? 'short' : folded.short && !folded.long ? 'long' : null;
+        if (live) {
+          Array.prototype.forEach.call(tabs || [], function (t) { t.setAttribute('aria-selected', t.getAttribute('data-dir') === live ? 'true' : 'false'); });
+          Array.prototype.forEach.call(document.querySelectorAll('.whypanel') || [], function (p) { p.hidden = p.getAttribute('data-dir') !== live; });
+        }
+      }
     }
     /* THE CONFIRMATION STRENGTH METER (2026-10-22). Chelsea asked for this on the 2026-10-16 class and said
        later she would rather have a strength meter than traffic lights. monitor/confirmation.js computed it
@@ -2190,11 +2239,20 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
       /* Per ladder, each asked about its own side - see ladderSides() above. Before the side-by-side
          layout this ran on `#ladder` only, so a pair's trailing column showed no reached levels at all:
          a banked target on the side a member was not leading with simply went unmarked. */
-      ladderSides().forEach(function (L) { ladderHitsFor(L.ladder, L.dir); });
+      ladderSides().forEach(function (L) {
+        /* A pair ladder carries no data-dir of its own: each ROW does. Mark each side against its own lifecycle. */
+        if (L.ladder.getAttribute && L.ladder.getAttribute('data-pair')) { ladderHitsFor(L.ladder, 'long', 'long'); ladderHitsFor(L.ladder, 'short', 'short'); }
+        else ladderHitsFor(L.ladder, L.dir);
+      });
     }
-    function ladderHitsFor(ladder, dir) {
+    function ladderHitsFor(ladder, dir, onlyDir) {
       if (!ladder) return;
-      Array.prototype.forEach.call(ladder.querySelectorAll('.mech-hit'), function (n) { n.remove(); });
+      /* onlyDir (pair ladders): touch only this side's rows, so the second side's pass cannot wipe the first's marks. */
+      var mine = function (row) { return !onlyDir || !row.getAttribute || row.getAttribute('data-dir') === onlyDir; };
+      Array.prototype.forEach.call(ladder.querySelectorAll('.row'), function (row) {
+        if (!mine(row)) return;
+        Array.prototype.forEach.call(row.querySelectorAll ? row.querySelectorAll('.mech-hit') : [], function (n) { n.remove(); });
+      });
       if (!feed || !feed.assets) return;
       var picked = entryForLadder(dir);
       var lc = picked && picked.entry && picked.entry.lifecycle;
@@ -2225,8 +2283,10 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
       }
       if (!Object.keys(hits).length) return;
       Array.prototype.forEach.call(ladder.querySelectorAll('.row'), function (row) {
+        if (!mine(row)) return;
         var rl = row.querySelector('.rl'); if (!rl) return;
-        var label = (rl.textContent || '').trim().toUpperCase();
+        /* data-role is the level's name on its own; textContent would also carry a pair ladder's side tag. */
+        var label = ((rl.getAttribute && rl.getAttribute('data-role')) || rl.textContent || '').trim().toUpperCase();
         var h = hits[label]; if (!h) return;
         /* THE MARK HAS TO MATCH THE ROW'S PRICE, NOT JUST ITS NAME (2026-10-24, Angela: "please check the
            ladder on BTC ... it is a short active and the ladder is going up and not correct").
@@ -2423,7 +2483,7 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
       if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(el, anchor.nextSibling);
       else { var app2 = document.getElementById('app'); if (app2) app2.appendChild(el); }
     }
-    function applyAll() { ensure(); ensureStaleTradeNotice(); ensureHeadline(); ensureReadiness(); ensureSixLineFlag(); ensureSideTruth(); ensureSideColumnStates(); ensureStrengthMeter(); ensureLadderHits(); ensureNowRowTruth(); ensureHeroState(); suppressStaleChip(); ensureAttnChip(); loadLivePrice(); loadReadinessPrice(); }
+    function applyAll() { ensure(); ensureStaleTradeNotice(); ensureHeadline(); ensureReadiness(); ensureSixLineFlag(); ensureSideTruth(); ensurePairLadder(); ensureStrengthMeter(); ensureLadderHits(); ensureNowRowTruth(); ensureHeroState(); suppressStaleChip(); ensureAttnChip(); loadLivePrice(); loadReadinessPrice(); }
     var obs = new MutationObserver(function () { obs.disconnect(); applyAll(); obs.observe(app, { childList: true }); });
     function load() { return fetchFeed().then(function (f) { feed = f; applyAll(); }); }
     load();
@@ -2436,7 +2496,7 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
        check on its own short interval - it is two DOM reads and a class toggle. */
     setInterval(ensureNowRowTruth, 2000);
     obs.observe(app, { childList: true });
-    window.__mechFeed = { get: function () { return feed; }, mechanicalFor: mechanicalFor, getCurrentInstanceKey: function () { return currentInstanceKey; }, resolveCurrentState: resolveCurrentState, directionFor: directionFor, ensure: ensure, ensureHeadline: ensureHeadline, suppressStaleChip: suppressStaleChip, attnTarget: attnTarget, attnChipHtml: attnChipHtml, ensureAttnChip: ensureAttnChip, loadLivePrice: loadLivePrice, coinEligible: coinEligible, coinBadgeHtml: coinBadgeHtml, ensureCoinHero: ensureCoinHero, triggerMarkerHtml: triggerMarkerHtml, conditionalTrigger: conditionalTrigger, readinessHtml: readinessHtml, ensureReadiness: ensureReadiness, loadReadinessPrice: loadReadinessPrice, panelHtml: panelHtml, sixLineReadinessFor: sixLineReadinessFor, ensureSixLineFlag: ensureSixLineFlag, ensureLadderHits: ensureLadderHits, shownSideFor: shownSideFor, ensureSideTruth: ensureSideTruth, ensureSideColumnStates: ensureSideColumnStates, cardStateFor: cardStateFor, feedEntryFor: feedEntryFor, ensureStaleTradeNotice: ensureStaleTradeNotice, ensureHeroState: ensureHeroState, ensureNowRowTruth: ensureNowRowTruth, ensureStrengthMeter: ensureStrengthMeter };   // test hook (read-only)
+    window.__mechFeed = { get: function () { return feed; }, mechanicalFor: mechanicalFor, getCurrentInstanceKey: function () { return currentInstanceKey; }, resolveCurrentState: resolveCurrentState, directionFor: directionFor, ensure: ensure, ensureHeadline: ensureHeadline, suppressStaleChip: suppressStaleChip, attnTarget: attnTarget, attnChipHtml: attnChipHtml, ensureAttnChip: ensureAttnChip, loadLivePrice: loadLivePrice, coinEligible: coinEligible, coinBadgeHtml: coinBadgeHtml, ensureCoinHero: ensureCoinHero, triggerMarkerHtml: triggerMarkerHtml, conditionalTrigger: conditionalTrigger, readinessHtml: readinessHtml, ensureReadiness: ensureReadiness, loadReadinessPrice: loadReadinessPrice, panelHtml: panelHtml, sixLineReadinessFor: sixLineReadinessFor, ensureSixLineFlag: ensureSixLineFlag, ensureLadderHits: ensureLadderHits, shownSideFor: shownSideFor, ensureSideTruth: ensureSideTruth, ensurePairLadder: ensurePairLadder, cardStateFor: cardStateFor, feedEntryFor: feedEntryFor, ensureStaleTradeNotice: ensureStaleTradeNotice, ensureHeroState: ensureHeroState, ensureNowRowTruth: ensureNowRowTruth, ensureStrengthMeter: ensureStrengthMeter };   // test hook (read-only)
   } catch (e) { if (window.console) console.warn('mechanical feed addon disabled:', e); }
 })();
 </script>
