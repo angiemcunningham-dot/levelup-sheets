@@ -914,6 +914,12 @@
      this replaces already did with it. That is an ORDERING fact and was never the open question; what
      a member READS off such a card is, and this function says nothing about that. */
   const UNMAPPED_TERMINAL_RANK = CARD_STATE_RANK.FINISHED_STOPPED;   // an ended side ranks as FINISHED
+  /* FINISHED = this instance is over and will not move again: a win, a stop-out, or a watch that ran out.
+     Deliberately NOT dormant (it comes back under Chelsea's Diamond rule) and NOT not-tracked (that is the
+     absence of a claim). ONE predicate for both pages (2026-12-14, the one-ladder pair page's split rule; the
+     same list the 2026-11-18 index.html relocation fix needs, so neither page keeps a list of its own). */
+  const FINISHED_CARD_STATES = ['FINISHED_WIN', 'FINISHED_STOPPED', 'EXPIRED'];
+  function cardStateIsFinished(value) { return FINISHED_CARD_STATES.indexOf(String(value || '')) > -1; }
   function pairSideRank(state) {
     if (state === null || state === undefined) return UNMAPPED_TERMINAL_RANK;
     return Object.prototype.hasOwnProperty.call(CARD_STATE_RANK, state) ? CARD_STATE_RANK[state] : UNMAPPED_TERMINAL_RANK;
@@ -985,6 +991,6 @@
     parseSheetTimestamp, scanNumbers, firstZone, parseTrigger, parseTargets, parseStop, parseSafety,
     extractLevels, levelFingerprint, edges, groupByAsset, groupBySetup, directionProbe, selectRows, buildSetup,
     buildAll, buildAllByAsset, assetOf, sideOf, keyOf, KEY_SEP,
-    PAIR_BATCH_WINDOW_MS, CARD_STATE_RANK, pairSideRank, pairBatch, pickPairSide,
+    PAIR_BATCH_WINDOW_MS, CARD_STATE_RANK, pairSideRank, pairBatch, pickPairSide, FINISHED_CARD_STATES, cardStateIsFinished,
   };
 });
