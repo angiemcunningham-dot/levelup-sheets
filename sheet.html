@@ -489,9 +489,10 @@ async function load(){
     if(get(Srow,"warning"))x+=`<div class="sect"><div class="bar"></div><h2>Warning</h2></div><div class="warn"><div class="wh">Heads up</div><div class="wb">${esc(get(Srow,"warning"))}</div></div>`;
     if(get(Srow,"confidence up")||get(Srow,"confidence down"))x+=`<div class="sect"><div class="bar"></div><h2>Confidence Check</h2></div><div class="grid2"><div class="inv up"><div class="ih">▲ Confidence up</div><div class="ib">${esc(get(Srow,"confidence up"))}</div></div><div class="inv dn"><div class="ih">▼ Confidence down</div><div class="ib">${esc(get(Srow,"confidence down"))}</div></div></div>`;
     return x;};
-  /* A row names its side only on a pair ladder. data-role carries the level name for the hit-mark pass, so a
-     side tag inside the label can never change which level a mark lands on. */
-  const ladderRowHTML=(l,dir)=>`<div class="row" data-p="${l.price}" data-kind="${esc(l.kind)}"${dir?` data-dir="${esc(dir)}"`:""}><div class="dot d-${l.kind}"></div><div><div class="rl" data-role="${esc(l.role)}">${esc(l.role)}${dir?`<span class="sidetag d-${esc(dir)}">${esc(String(dir).toUpperCase())}</span>`:""}</div><div class="rn">${esc(l.note)}</div></div><div class="rp">${fmt(l.price)}<small>${l.kind==="tp"?"target":l.kind==="stop"?"invalidation":"level"}</small></div></div>`;
+  /* A single-sided row is byte-identical to before. Only a PAIR row carries its side, its kind (for the stop
+     rule) and data-role (the level name for the hit-mark pass, so the side tag inside the label can never
+     change which level a mark lands on). */
+  const ladderRowHTML=(l,dir)=>`<div class="row" data-p="${l.price}"${dir?` data-kind="${esc(l.kind)}" data-dir="${esc(dir)}"`:""}><div class="dot d-${l.kind}"></div><div><div class="rl"${dir?` data-role="${esc(l.role)}"`:""}>${esc(l.role)}${dir?`<span class="sidetag d-${esc(dir)}">${esc(String(dir).toUpperCase())}</span>`:""}</div><div class="rn">${esc(l.note)}</div></div><div class="rp">${fmt(l.price)}<small>${l.kind==="tp"?"target":l.kind==="stop"?"invalidation":"level"}</small></div></div>`;
   const ladderHTML=(rowsH,primary,a)=>rowsH.length?`<div class="sect"><div class="bar"></div><h2>The Ladder</h2><div class="hint">live price</div></div><div class="ladder${a&&a.pair?" pair":""}"${primary?` id="ladder"`:""}${a&&a.dir?` data-dir="${esc(String(a.dir).toLowerCase())}"`:""}${a&&a.pair?` data-pair="1" data-lead="${esc(a.lead)}"`:""}>${rowsH.join("")}</div>`:"";
   const setupHTML=(Srow,primary,dir)=>whyLevelsHTML(Srow)+ladderHTML(levels(Srow).map(l=>ladderRowHTML(l,null)),primary,{dir})+warnConfHTML(Srow);
 
