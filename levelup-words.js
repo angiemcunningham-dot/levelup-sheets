@@ -170,6 +170,18 @@
     not_in_play: 'not in play right now \u2014 could become a valid setup later, keep an eye out',
     behind: 'behind \u2014 the other side leads',
     open: 'tap to open',
+    leading: 'in play \u2014 tap to show',   /* the in-play side when the member opened the other one */
+    near_stop: 'be sure you check out the other side',   /* Ang's words 2026-12-18: on the open side's stop row when price is within the attention band of it */
+    both_live: 'BOTH SIDES TRIGGERED \u2014 PRICE DECIDES',   /* the pair tile when both fired and nothing is banked yet */
+  };
+
+  /* THE BANKED STACK (Ang locked it 2026-12-17, build approved 2026-12-18). The count is a fact and needs no
+     approval. The tag is PROVISIONAL: Ang says NO LONGER VALID is Chelsea's phrase for a trade that banked a
+     target and then ended - it is also her sentence for a watch that never triggered (DEAD_WATCH_SENTENCE above),
+     so Chelsea confirms it before go-live. STOPPED stays with FINISHED_STOPPED only; the stack never prints it. */
+  var BANK = {
+    of: 'OF',
+    no_longer_valid: 'NO LONGER VALID',
   };
 
   var LADDER_MARKS = {
@@ -203,6 +215,7 @@
     CARD_STATE_WORDS: CARD_STATE_WORDS,
     LADDER_MARKS: LADDER_MARKS,
     PAIR_FOLD: PAIR_FOLD,
+    BANK: BANK,
     DEAD_WATCH_SENTENCE: DEAD_WATCH_SENTENCE,
     STALE_TRADE_NOTICE: STALE_TRADE_NOTICE,
     fill: fill,

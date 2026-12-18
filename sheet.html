@@ -45,7 +45,7 @@ h1 em{font-style:normal;color:var(--pink)}
    default state - .mech-coin-hero-slot (below) already overrides width/height/filter for the completion-coin
    special case, untouched here. */
 /* 2026-10-16 (Angela, explicit): the Level Up wordmark removed from every individual setup page's header - the
-   div stays (ensureCoinHero(), below, still needs a slot to swap into for a genuinely completed trade's
+   div stays (ensureBankHero(), below, still needs a slot to swap into for a triggered trade's banked stack,
    celebration coin), but collapses to nothing when empty instead of reserving its old 280x210 box. */
 .logo{flex:0 0 auto;width:280px;height:210px}.logo:empty{width:0;height:0}.logo img{width:100%;height:100%;object-fit:contain}
 @media(max-width:640px){.logo{width:170px;height:128px}}
@@ -83,16 +83,26 @@ h1 em{font-style:normal;color:var(--pink)}
 .whytab:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .whypanel[hidden]{display:none}
 .whypub{font-size:11.5px;color:#6c7488;margin:0 0 4px}
-.rl .sidetag{display:inline-block;margin-left:8px;font-size:9px;letter-spacing:.1em;padding:2px 6px;border-radius:999px;border:1px solid currentColor;vertical-align:middle}
-.rl .sidetag.d-long{color:var(--green-d)}.rl .sidetag.d-short{color:var(--red-d)}
+/* EACH ROW ANNOUNCES ITS SIDE (Ang, 2026-12-18: with both sides fired and the fold open, interleaved rows were
+   hard to tell apart). A solid colour edge per side, a filled side label BEFORE the level name, and an opened
+   fold's rows on a grey band. Price order is unchanged - this is how a row says whose it is. */
+.ladder.pair .row[data-dir="long"]{box-shadow:inset 6px 0 0 var(--green)}
+.ladder.pair .row[data-dir="short"]{box-shadow:inset 6px 0 0 var(--red)}
+.ladder.pair .row.now{box-shadow:none}
+.ladder.pair .rl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rl .sidetag{display:inline-block;order:-1;font-size:10px;letter-spacing:.1em;padding:3px 8px;border-radius:6px;border:0;color:#fff;vertical-align:middle}
+.ladder.pair .rl .sidetag.d-long{background:var(--green-d)}.ladder.pair .rl .sidetag.d-short{background:var(--red-d)}
+/* (side tag colours: see the filled labels above) */
 .ladder.pair .row.stop-pending{display:none}
 .ladder.pair .row.is-folded{display:none}
-.ladder.pair.open-long .row.is-folded[data-dir="long"]:not(.stop-pending),.ladder.pair.open-short .row.is-folded[data-dir="short"]:not(.stop-pending){display:grid;opacity:.5}   /* opening a fold never reveals a stop its side has not earned */
+/* (the dimmed in-place expand is gone, 2026-12-18: tapping a collapsed line SWAPS which side is open) */
 .ladder.pair .row.fold{cursor:pointer;background:#F6F6F9}
 .ladder.pair .row.fold .rl{color:#6c7488;font-size:12px}.ladder.pair .row.fold .rn{color:#9aa1b2}.ladder.pair .row.fold .rp small{color:#9aa1b2}
 .ladder.pair .row.fold .caret{display:inline-block;transition:transform .15s}
-.ladder.pair.open-long .row.fold[data-dir="long"] .caret,.ladder.pair.open-short .row.fold[data-dir="short"] .caret{transform:rotate(90deg)}
+.ladder.pair .row.fold:not(.by-rule) .rl{color:var(--ink)}.ladder.pair .row.fold:not(.by-rule)[data-dir="long"] .rl{color:var(--green-d)}.ladder.pair .row.fold:not(.by-rule)[data-dir="short"] .rl{color:var(--red-d)}
 .dot.d-fold{background:#C9CCD6}
+.ladder.pair .mech-nearstop{cursor:pointer;margin-top:4px;font-size:12px;font-weight:600;letter-spacing:.02em}.ladder.pair .mech-nearstop .caret{display:inline-block;margin-right:4px}
+.ladder.pair .mech-nearstop.d-long{color:var(--green-d)}.ladder.pair .mech-nearstop.d-short{color:var(--red-d)}
 @media(prefers-reduced-motion:reduce){.ladder.pair .row.fold .caret{transition:none}}
 .page-levels-note{margin-top:18px}
 .dirtag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.06em}
@@ -380,12 +390,14 @@ async function load(){
      had its claim withdrawn and must not be allowed to rank (2026-10-18). */
   const sideCardState=(d)=>{const e=mechSide(d);if(!e||!e.card_state)return null;if(e.lifecycle&&e.lifecycle.voided)return null;return e.card_state.value||null;};
   const sideTrigMs=(d)=>{const lc=(mechSide(d)||{}).lifecycle;const t=(lc&&lc.trigger&&lc.trigger.reached_at)?Date.parse(lc.trigger.reached_at):NaN;return isFinite(t)?t:null;};
+  const sideTps=(d)=>{const lc=(mechSide(d)||{}).lifecycle;return ((lc&&lc.targets)||[]).filter(x=>x&&x.reached_at).length;};
+  const sideTp1Ms=(d)=>{const lc=(mechSide(d)||{}).lifecycle;const h=((lc&&lc.targets)||[]).filter(x=>x&&x.reached_at).map(x=>Date.parse(x.reached_at)).filter(isFinite);return h.length?Math.min(...h):null;};
   const leadSide=(dirs,pubOf)=>{
     const Core=(typeof window!=="undefined"&&window.LevelUpCore)||null;
     if(!Core||!Core.pickPairSide)return dirs.length===1?dirs[0]:null;
     const at=(d)=>{let t=null;try{t=pubOf?pubOf(d):null;}catch(e){t=null;}
       return (t!==null&&t!==undefined&&isFinite(t))?t:sidePubMs(d);};
-    const picked=Core.pickPairSide(dirs.map(d=>({id:d,state:sideCardState(d),trigger_ms:sideTrigMs(d),published_ms:at(d)})));
+    const picked=Core.pickPairSide(dirs.map(d=>({id:d,state:sideCardState(d),trigger_ms:sideTrigMs(d),published_ms:at(d),tps:sideTps(d),tp1_ms:sideTp1Ms(d)})));
     return picked?picked.id:null;};
   const mechLiveRow=()=>{
     try{
@@ -638,6 +650,7 @@ async function livePrice(L){
   for(const lad of lads){
     let row=lad.querySelector(".row.now");
     if(!row){row=document.createElement("div");row.className="row now";row.innerHTML=`<div class="dot d-now"></div><div><div class="rl">NOW <span class="now-ts"></span></div><div class="rn">Live price. Everything above this line is earned, not assumed.</div></div><div class="rp"><span class="now-px"></span><small>live</small></div>`;}
+    row.dataset.p=String(px);   /* the live row carries its price like every other row (dataset.p, the way the rows below are read); the pair ladder reads it (2026-12-18) */
     const pxEl=row.querySelector(".now-px");if(pxEl)pxEl.textContent=fmt(px);
     const tsEl=row.querySelector(".now-ts");if(tsEl)tsEl.textContent=`(${nowStamp} ET)`;
     const rows=[...lad.querySelectorAll(".row:not(.now)")];let placed=false;
@@ -658,6 +671,7 @@ load();setInterval(load,60000);setInterval(()=>livePrice(),30000);
      that links to it can no longer word the same fact two ways. Deliberately NOT inside levelup-core.js,
      which is GENERATED from the monitor repo - member-facing wording must never become a monitor deploy. -->
 <script id="att-words" src="levelup-words.js"></script>
+<script id="lu-bank" src="levelup-bank.js"></script>
 <script id="att-module">
 /*
  * LevelUp board — trigger-proximity ("LIVE ATTENTION") logic.  STAGING.
@@ -887,33 +901,12 @@ load();setInterval(load,60000);setInterval(()=>livePrice(),30000);
    why this must never touch #att-chip's own attributes). Broadened 2026-09-25 from ":not(.act)" being just
    ".passed" - the same staleness applies to the "<0.1% TO TRIGGER" tier chip (the real ETH case). */
 body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
-/* COMPLETION COIN - HERO (2026-09-29 visual polish). The existing, previously-approved levelup_icon_coin_1024.png
-   asset, used exactly as provided (no recolor/redesign/replacement) - only its PRESENTATION is enhanced.
-   Takes over the page's existing .logo slot (top-right of the H1, already correctly responsive - see .head's own
-   pre-existing column-reverse mobile rule, unchanged) on a genuinely coin-eligible completed trade only.
-   Sequence: a bouncy scale-in + a fast two-turn entrance spin + a radial gold spark burst + a brief glow pulse,
-   then settles into a slow, gentle continuous rotation so it still feels alive without being distracting on a
-   page a member may sit on for a while. Entrance ends at 720deg (=0deg visually) so the handoff into the idle
-   rotation (0deg->360deg) is seamless, no visible snap. `rotate`/`scale` are used as their own standalone CSS
-   properties (not the `transform` shorthand) specifically so the one-shot entrance and the infinite idle
-   rotation can be two independent, non-conflicting animations on the same element. */
 .mech-headline-top{display:flex;align-items:center;gap:8px}
-.logo.mech-coin-hero-slot{width:auto;height:auto;filter:none;overflow:visible}
-.mech-coin-hero{position:relative;display:inline-flex;align-items:center;justify-content:center;width:112px;height:112px}
-.mech-coin-glow{position:absolute;inset:-14px;border-radius:50%;background:radial-gradient(circle,rgba(250,3,152,.55),rgba(255,197,0,.35) 45%,transparent 72%);opacity:0;animation:mechCoinGlow 1.6s ease-out 1}
-.logo.mech-coin-hero-slot .mech-coin-img{position:relative;display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px #fff,0 0 0 5px rgba(250,3,152,.35),0 10px 26px rgba(13,13,15,.28);
-  scale:.2;opacity:0;animation:mechCoinPopScale .85s cubic-bezier(.34,1.56,.64,1) 1 forwards,mechCoinSpin 1.05s cubic-bezier(.22,1,.36,1) 1 both,mechCoinIdleSpin 16s linear 1.05s infinite}
-.mech-spark{position:absolute;top:50%;left:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:radial-gradient(circle,#FFE27A,#FF9500 60%,transparent 75%);opacity:0;animation:mechSparkBurst .85s ease-out 1}
-.mech-spark:nth-child(2){animation-delay:.02s}.mech-spark:nth-child(3){animation-delay:.04s}.mech-spark:nth-child(4){animation-delay:.06s}
-.mech-spark:nth-child(5){animation-delay:.02s}.mech-spark:nth-child(6){animation-delay:.05s}.mech-spark:nth-child(7){animation-delay:.03s}.mech-spark:nth-child(8){animation-delay:.01s}
-@keyframes mechCoinPopScale{0%{scale:.2;opacity:0}55%{scale:1.14;opacity:1}75%{scale:.96}100%{scale:1;opacity:1}}
-@keyframes mechCoinSpin{from{rotate:0deg}to{rotate:720deg}}
-@keyframes mechCoinIdleSpin{from{rotate:0deg}to{rotate:360deg}}
-@keyframes mechCoinGlow{0%{opacity:0;scale:.6}35%{opacity:1;scale:1.05}100%{opacity:0;scale:1.25}}
-@keyframes mechSparkBurst{0%{transform:translate(0,0) scale(0);opacity:1}55%{opacity:1}100%{transform:translate(calc(var(--dx) * 54px),calc(var(--dy) * 54px)) scale(1);opacity:0}}
-@media(max-width:640px){.mech-coin-hero{width:76px;height:76px}.mech-coin-glow{inset:-10px}.mech-spark{width:5px;height:5px;margin:-2.5px 0 0 -2.5px}
-  @keyframes mechSparkBurst{0%{transform:translate(0,0) scale(0);opacity:1}55%{opacity:1}100%{transform:translate(calc(var(--dx) * 36px),calc(var(--dy) * 36px)) scale(1);opacity:0}}}
-@media (prefers-reduced-motion:reduce){.mech-coin-img{animation:none;scale:1;opacity:1}.mech-coin-glow{animation:none;opacity:.5;scale:1}.mech-spark{display:none}}
+/* THE BANKED STACK, detail size (2026-12-18). It takes over the page's .logo slot the way the completion coin
+   did (top-right of the H1; .head's own column-reverse mobile rule already places it), for every triggered
+   trade of the current instance - running, finished with targets, or complete. The old hero coin rules and
+   the levelup_icon_coin_1024.png asset were deleted with it; levelup-bank.js carries the one copy of the look. */
+.logo.lu-bank-slot{width:auto;height:auto;filter:none;overflow:visible;display:flex;align-items:center}
 /* TRIGGER HISTORY MARKER (2026-09-29) - a permanent record of the mechanical trigger event, from persisted
    monitor evidence only (lc.trigger.reached_at + .zone). Never an exact price (the schema does not persist one -
    only which published zone was entered and when), never page-load/current time. Stays visible for the life of
@@ -1399,7 +1392,10 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
          three STATE decisions re-derived in the browser from a lifecycle the monitor had already judged, and
          index.html carried the identical three. card_state answers all of them now, once. What is left is a
          ladder of facts the monitor publishes no other way. */
-      return { triggered: true, tp: tp, tpsBeforeStop: (lc.stop_boundary && lc.stop_boundary.tps_reached_before_stop) || [], triggerAt: lc.trigger.reached_at, triggerZone: lc.trigger.zone };
+      var tpAt = (lc.targets || []).filter(function (t) { return /^TP[0-9]+$/.test(t.level_id); })
+        .sort(function (x, y) { return x.level_id.localeCompare(y.level_id, undefined, { numeric: true }); })
+        .map(function (t) { return t.reached_at || null; });
+      return { triggered: true, tp: tp, tpAt: tpAt, endedAt: (lc.stop_boundary && lc.stop_boundary.reached_at) || lc.terminal_at || null, tpsBeforeStop: (lc.stop_boundary && lc.stop_boundary.tps_reached_before_stop) || [], triggerAt: lc.trigger.reached_at, triggerZone: lc.trigger.zone };
     }
     /* THIS PAGE'S OWN expiredFor() WAS DELETED HERE (step 4, 2026-11-06).
 
@@ -1407,27 +1403,7 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
        that decision on the board, and side-blind, so for a two-sided asset it judged whichever side
        feedEntryFor() happened to land on. The state is cardStateFor(ASSET_) === 'EXPIRED' now, and
        Chelsea's-status gate lives in the monitor (public-feed.js clockOverruledBySheet). */
-    /* COMPLETION COIN eligibility (2026-09-29) - reuses mechanicalFor() as-is, so it inherits the same
-       instance-safety for free and never names a ticker. Approved member-facing rule (explicit, final - 2026-09-29
-       correction): TP1 + TP2 + TP3 all reached, exactly. Not "however many TPs are defined" - a setup that only
-       reaches TP1+TP2 (with or without a later stop) never earns the coin, even if it is otherwise terminal. */
-    function coinEligible(asset) {
-      var m = mechanicalFor(asset, directionAsset === asset ? currentInstanceKey : null);
-      /* 2026-11-06: "every objective reached" is FINISHED_WIN from the monitor, not m.complete re-derived
-         here. The coin rule itself is untouched and still exactly TP1 + TP2 + TP3. */
-      if (cardStateFor(asset) !== 'FINISHED_WIN') return false;
-      return !!(m && m.tp.length >= 3 && m.tp[0] && m.tp[1] && m.tp[2]);
-    }
-    function coinBadgeHtml() {
-      // 8 sparks at 45deg increments; --a is just used to stagger each spark's animation start via CSS nth-child,
-      // --dx/--dy are the (unit-circle) burst direction the keyframe scales into an actual travel distance.
-      var dirs = [[0, -1], [0.71, -0.71], [1, 0], [0.71, 0.71], [0, 1], [-0.71, 0.71], [-1, 0], [-0.71, -0.71]];
-      var sparks = dirs.map(function (d) { return '<i class="mech-spark" style="--dx:' + d[0] + ';--dy:' + d[1] + '"></i>'; }).join('');
-      return '<span class="mech-coin-hero" title="Trade complete - TP1, TP2 and TP3 all reached" role="img" aria-label="Bullish Babe completion coin — TP1, TP2 and TP3 all reached">'
-        + '<span class="mech-coin-glow"></span>' + sparks
-        + '<img class="mech-coin-img" src="levelup_icon_coin_1024.png" alt="">'
-        + '</span>';
-    }
+    /* coinEligible() and coinBadgeHtml() deleted 2026-12-18: the banked stack (ensureBankHero below) replaced the completion coin. */
     /* TRIGGER HISTORY MARKER (2026-09-29) - a permanent record built ONLY from persisted evidence
        (m.triggerAt/m.triggerZone, sourced from lc.trigger.reached_at/.zone). No exact touched price exists in the
        schema, so this always reads "entered trigger zone $X-Y", never an invented single price. */
@@ -1691,7 +1667,7 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
       var pubAgo = (a && a.instance_published_at) ? fmtAgo(a.instance_published_at) : '';
       banner.style.display = 'none';
       // 2026-09-29 (visual polish): the completion coin no longer lives inline in this small banner text - it now
-      // renders large in the page's own .logo slot beside the H1 title (see ensureCoinHero()) so it actually reads
+      // renders large in the page's own .logo slot beside the H1 title (see ensureBankHero()) so it actually reads
       // as a winner's badge instead of a tiny decorative icon next to a word.
       var html = '<div id="mech-headline" class="mech-headline mech-' + resolved.kind + '">'
         + '<span class="mech-headline-top"><span class="mech-headline-main">' + escH(resolved.text) + '</span></span>'
@@ -1701,22 +1677,31 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
       var d = document.createElement('div'); d.innerHTML = html;
       if (old) old.replaceWith(d.firstChild); else banner.parentNode.insertBefore(d.firstChild, banner);
       relabelSourceStatus();
-      ensureCoinHero();
+      ensureBankHero();
     }
-    /* COMPLETION COIN - HERO PLACEMENT (2026-09-29 visual polish). Takes over the page's existing .logo slot
-       (top-right of the H1 title, already flex-positioned and already handled correctly on mobile by .head's own
-       existing column-reverse breakpoint - reusing that proven layout plumbing rather than inventing new
-       positioning rules). Only ever touches .logo when the CURRENT instance is genuinely coin-eligible; otherwise
-       the page's real brand logo renders completely untouched, exactly as it always has. */
-    function ensureCoinHero() {
+    /* THE BANKED STACK - DETAIL SIZE (Ang locked it 2026-12-17; built 2026-12-18 from the approved mockup). Takes
+       over the page's .logo slot exactly as the completion coin did, but for every triggered trade of the current
+       instance: running at 0, 1, 2 of 3; finished with targets banked (grey tag); complete (gold coin). The same
+       mechanicalFor() read the coin used, through LevelUpBank.fromFacts(), so this page and the card can never
+       disagree about the count. The slot is restored whenever there is nothing to show (not triggered, or stopped
+       with nothing banked). The base render() rebuilds .logo every minute; the component remembers the trade by
+       key, so the rebuild never replays motion. */
+    function ensureBankHero() {
       var logo = document.querySelector('.head .logo'); if (!logo) return;
-      var eligible = coinEligible(ASSET_);
-      if (!eligible) { if (logo.dataset.mechCoin) { logo.innerHTML = logo.dataset.origHtml || logo.innerHTML; delete logo.dataset.mechCoin; } return; }
-      if (logo.dataset.mechCoin) return;   // already swapped - never restart the entrance animation on a re-render
-      logo.dataset.origHtml = logo.innerHTML;
-      logo.dataset.mechCoin = '1';
-      logo.innerHTML = coinBadgeHtml();
-      logo.classList.add('mech-coin-hero-slot');
+      var B = window.LevelUpBank;
+      var data = (B && B.fromFacts) ? B.fromFacts(mechanicalFor(ASSET_, directionAsset === ASSET_ ? currentInstanceKey : null), cardStateFor(ASSET_)) : null;
+      if (!data || (data.stoppedAt != null && data.reached === 0)) {
+        if (logo.dataset.luBank) { logo.innerHTML = logo.dataset.origHtml || ''; logo.classList.remove('lu-bank-slot'); delete logo.dataset.luBank; }
+        return;
+      }
+      var el = logo.querySelector('.lu-bank');
+      if (!el) {
+        logo.dataset.origHtml = logo.innerHTML; logo.dataset.luBank = '1';
+        logo.innerHTML = '';
+        el = document.createElement('div'); el.className = 'is-large'; logo.appendChild(el);
+        logo.classList.add('lu-bank-slot');
+      }
+      B.render(el, data, { key: ASSET_ + '|' + (currentInstanceKey || '') + '|sheet' });
     }
     /* Surgical label swap only - never touches the value text/timestamp/source-badge next to it, and never touches
        the base render() template that builds this row. Only runs once a reconciled state exists, so an asset the
@@ -2028,8 +2013,10 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
        facts and nothing else: did the side fire, how many targets has it banked. Decides, once, for both sides:
          - a STOP row shows only once its own side has fired (a stop belongs to a trade; no trade, no stop);
          - a side FOLDS when the other side beat it to the trigger, OR the moment the other side banks its first
-           target. Folded rows are hidden behind ONE line placed where the side's top level falls; a tap opens
-           them, dimmed, nothing crossed out. The line says why, in words from levelup-words.js PAIR_FOLD;
+           target. Folded rows are hidden behind ONE line placed where the side's top level falls. A tap on that
+           line SWAPS which side is open: the folded side's rows come out and the side in play folds into a line of
+           its own (Ang 2026-12-18: interleaved rows of both sides were unreadable). Nothing crossed out, nothing
+           dimmed. Each line says why, in words from levelup-words.js PAIR_FOLD;
          - the Why follows the ladder: a folded side's tab dims, and unless the member has tapped a tab, the
            side in play is the open one.
        Idempotent and insert-only like every ensure* here. Without both sides' facts it says nothing. */
@@ -2038,11 +2025,64 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
       if (!picked || !picked.entry || !feedInstanceCurrent(ASSET_, picked.entry)) return null;
       var lc = picked.entry.lifecycle || null;
       var fired = !!(lc && lc.trigger && lc.trigger.reached_at);
-      var tps = ((lc && lc.targets) || []).filter(function (t) { return t && t.reached_at; }).length;
-      return { state: ladderCardState(dir, picked), fired: fired, tps: tps };
+      var hit = ((lc && lc.targets) || []).filter(function (t) { return t && t.reached_at; }).map(function (t) { return Date.parse(t.reached_at); }).filter(isFinite);
+      return { state: ladderCardState(dir, picked), fired: fired, tps: hit.length, tp1_ms: hit.length ? Math.min.apply(null, hit) : null };
     }
-    function pairFolds(Lf, Sf) {
-      return { long: (Sf.fired && !Lf.fired) || Sf.tps > 0, short: (Lf.fired && !Sf.fired) || Lf.tps > 0 };
+    /* pairFolds() moved to levelup-core.js (2026-12-17, slice 2): the board tile reads the same rule. */
+    /* WHICH SIDE IS OPEN. One side's rows show at a time (Ang, 2026-12-18: 'open the other side and the active side
+       collapses'). By default the side in play; a tap on the collapsed line swaps. The member's choice lives on
+       <body> so the 60-second re-render keeps it, and it resets when the fold rule changes (a side fires or banks). */
+    function pairShownSide(folds) {
+      var rule = folds.long && !folds.short ? 'short' : folds.short && !folds.long ? 'long' : null;
+      if (!rule) return null;                                  // nothing folded: both sides show
+      var b = document.body && document.body.dataset;
+      if (b && b.ladderRule !== rule) { b.ladderRule = rule; delete b.ladderShow; }
+      var pick = b && b.ladderShow;
+      return (pick === 'long' || pick === 'short') ? pick : rule;
+    }
+    function pairLadderShow(dir) {
+      var b = document.body && document.body.dataset; if (!b) return;
+      b.ladderShow = dir; b.whyUser = dir;                      // the Why follows the side you opened
+      Array.prototype.forEach.call(document.querySelectorAll('.whytab'), function (t) { t.setAttribute('aria-selected', t.getAttribute('data-dir') === dir ? 'true' : 'false'); });
+      Array.prototype.forEach.call(document.querySelectorAll('.whypanel'), function (pnl) { pnl.hidden = pnl.getAttribute('data-dir') !== dir; });
+      ensurePairLadder();
+    }
+    /* NEAR THE STOP, LOOK AT THE OTHER SIDE (Ang 2026-12-18: 'when one side is approaching the stop it should have a
+       little language next to it that says be sure you check out the other side'). Only on a pair ladder with one
+       side open: when the live price (the NOW row's own number) is inside the board's ATTENTION band of the open
+       side's stop - the same bands and the same proximity math the % TO TRIGGER cards use, nothing re-derived - the
+       stop row gets one tappable line in the words file's words; the tap swaps to the other side. Returns the stop
+       row that earns the note, or null. A stop the side has not earned (stop-pending) never earns it. */
+    function pairNearStopRow(lad, dir) {
+      var A = window.LevelUpAttention; if (!A) return null;
+      var now = lad.querySelector('.row.now'); var price = now ? parseFloat(now.getAttribute('data-p')) : NaN;
+      if (!isFinite(price) || price <= 0) return null;
+      var stop = null;
+      Array.prototype.forEach.call(lad.querySelectorAll('.row'), function (r) {
+        if (!stop && r.getAttribute && r.getAttribute('data-dir') === dir && r.getAttribute('data-kind') === 'stop' && !r.classList.contains('stop-pending')) stop = r;
+      });
+      if (!stop) return null;
+      var lvl = parseFloat(stop.getAttribute('data-p')); if (!isFinite(lvl) || lvl <= 0) return null;
+      var p = proximityToLevel({ id: 'STOP', kind: 'stop', zone: { low: lvl, high: lvl } }, dir, price);
+      var near = p.state === 'INSIDE' || (p.state === 'APPROACHING' && p.band_ord >= 1);
+      return near ? stop : null;
+    }
+    function ensurePairNearStop(lad, shown, F) {
+      var want = shown ? pairNearStopRow(lad, shown) : null;
+      Array.prototype.forEach.call(lad.querySelectorAll('.mech-nearstop'), function (n) { if (!want || n.parentNode !== want.querySelector('.rl').parentNode) n.remove(); });
+      if (!want) return;
+      var other = shown === 'long' ? 'short' : 'long';
+      var text = (F && F.near_stop) || 'be sure you check out the other side';
+      var rl = want.querySelector('.rl'); var mid = rl && rl.parentNode; if (!mid) return;
+      var note = mid.querySelector('.mech-nearstop');
+      if (!note) {
+        note = document.createElement('div'); note.className = 'rn mech-nearstop d-' + other;
+        var caret = document.createElement('span'); caret.className = 'caret'; caret.textContent = '▸'; note.appendChild(caret);
+        var t = document.createElement('span'); t.className = 'nearstop-text'; note.appendChild(t);
+        if (note.addEventListener) note.addEventListener('click', function () { pairLadderShow(other); });
+        mid.appendChild(note);
+      }
+      var tx = note.querySelector('.nearstop-text'); if (tx && tx.textContent !== text) tx.textContent = text;
     }
     function ensurePairLadder() {
       var lads = document.querySelectorAll('.ladder[data-pair]');
@@ -2050,55 +2090,59 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
       var W = window.LevelUpWords, F = (W && W.PAIR_FOLD) || null;
       var Lf = pairFacts('long'), Sf = pairFacts('short');
       if (!Lf || !Sf) return;
-      var folded = pairFolds(Lf, Sf);
+      var CoreF = window.LevelUpCore; if (!CoreF || !CoreF.pairFolds) return;
+      var folded = CoreF.pairFolds(Lf, Sf);
+      var shown = pairShownSide(folded);
       var reason = function (dir) {
         var f = dir === 'long' ? Lf : Sf;
+        if (!folded[dir]) return F ? F.leading : 'in play';   // collapsed by the member, not by the rule
         return f.fired ? (F ? F.behind : 'Behind - the other side leads') : (F ? F.not_in_play : 'Not in play right now');
       };
       Array.prototype.forEach.call(lads, function (lad) {
+        if (lad.setAttribute) lad.setAttribute('data-show', shown || 'both');
         ['long', 'short'].forEach(function (dir) {
           var f = dir === 'long' ? Lf : Sf;
+          var hidden = shown !== null && dir !== shown;
           var rows = Array.prototype.filter.call(lad.querySelectorAll('.row'), function (r) {
             return r.getAttribute && r.getAttribute('data-dir') === dir && !(r.classList && r.classList.contains('fold'));
           });
           rows.forEach(function (r) {
             var isStop = (r.getAttribute('data-kind') || '') === 'stop';
             r.classList.toggle('stop-pending', isStop && !f.fired);
-            r.classList.toggle('is-folded', !!folded[dir]);
+            r.classList.toggle('is-folded', hidden);
           });
           var line = null;
           Array.prototype.forEach.call(lad.querySelectorAll('.row.fold'), function (r) { if (!line && r.getAttribute('data-dir') === dir) line = r; });
-          if (!folded[dir]) { if (line) line.remove(); return; }
-          var shown = rows.filter(function (r) { return !r.classList.contains('stop-pending'); });
+          if (!hidden) { if (line) line.remove(); return; }
+          var shownRows = rows.filter(function (r) { return !r.classList.contains('stop-pending'); });
           var text = (dir === 'long' ? 'LONG SIDE' : 'SHORT SIDE') + ' \u00b7 ' + reason(dir);
-          var sub = shown.length + ' levels \u00b7 ' + (F ? F.open : 'tap to open');
+          var sub = shownRows.length + ' levels \u00b7 ' + (F ? F.open : 'tap to open');
           if (!line) {
             line = document.createElement('div');
             line.className = 'row fold';
             line.setAttribute('data-dir', dir);
             var dot = document.createElement('div'); dot.className = 'dot d-fold'; line.appendChild(dot);
             var mid = document.createElement('div'); var rl = document.createElement('div'); rl.className = 'rl';
-            var caret = document.createElement('span'); caret.className = 'caret'; caret.textContent = '▸'; rl.appendChild(caret);
+            var caret = document.createElement('span'); caret.className = 'caret'; caret.textContent = '\u25b8'; rl.appendChild(caret);
             var ftx = document.createElement('span'); ftx.className = 'fold-text'; rl.appendChild(ftx); mid.appendChild(rl);
             var fsb = document.createElement('div'); fsb.className = 'rn fold-sub'; mid.appendChild(fsb); line.appendChild(mid);
             var rp = document.createElement('div'); rp.className = 'rp'; var sm = document.createElement('small'); sm.textContent = 'folded'; rp.appendChild(sm); line.appendChild(rp);
-            if (line.addEventListener) line.addEventListener('click', function () { lad.classList.toggle('open-' + dir); });
+            if (line.addEventListener) line.addEventListener('click', function () { pairLadderShow(dir); });
           }
+          line.classList.toggle('by-rule', !!folded[dir]);
           var ft = line.querySelector('.fold-text'); if (ft && ft.textContent !== text) ft.textContent = text;
           var fs = line.querySelector('.fold-sub'); if (fs && fs.textContent !== sub) fs.textContent = sub;
-          var first = shown[0] || rows[0];
+          var first = shownRows[0] || rows[0];
           if (first && line.nextSibling !== first) lad.insertBefore(line, first);
         });
+        ensurePairNearStop(lad, shown, F);
       });
       var tabs = document.querySelectorAll('.whytab');
       var userPick = document.body && document.body.dataset && document.body.dataset.whyUser;
       Array.prototype.forEach.call(tabs || [], function (t) { t.classList.toggle('is-folded', !!folded[t.getAttribute('data-dir')]); });
-      if (!userPick) {
-        var live = folded.long && !folded.short ? 'short' : folded.short && !folded.long ? 'long' : null;
-        if (live) {
-          Array.prototype.forEach.call(tabs || [], function (t) { t.setAttribute('aria-selected', t.getAttribute('data-dir') === live ? 'true' : 'false'); });
-          Array.prototype.forEach.call(document.querySelectorAll('.whypanel') || [], function (p) { p.hidden = p.getAttribute('data-dir') !== live; });
-        }
+      if (!userPick && shown) {
+        Array.prototype.forEach.call(tabs || [], function (t) { t.setAttribute('aria-selected', t.getAttribute('data-dir') === shown ? 'true' : 'false'); });
+        Array.prototype.forEach.call(document.querySelectorAll('.whypanel') || [], function (pnl) { pnl.hidden = pnl.getAttribute('data-dir') !== shown; });
       }
     }
     /* THE CONFIRMATION STRENGTH METER (2026-10-22). Chelsea asked for this on the 2026-10-16 class and said
@@ -2486,7 +2530,7 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
        check on its own short interval - it is two DOM reads and a class toggle. */
     setInterval(ensureNowRowTruth, 2000);
     obs.observe(app, { childList: true });
-    window.__mechFeed = { get: function () { return feed; }, mechanicalFor: mechanicalFor, getCurrentInstanceKey: function () { return currentInstanceKey; }, resolveCurrentState: resolveCurrentState, directionFor: directionFor, ensure: ensure, ensureHeadline: ensureHeadline, suppressStaleChip: suppressStaleChip, attnTarget: attnTarget, attnChipHtml: attnChipHtml, ensureAttnChip: ensureAttnChip, loadLivePrice: loadLivePrice, coinEligible: coinEligible, coinBadgeHtml: coinBadgeHtml, ensureCoinHero: ensureCoinHero, triggerMarkerHtml: triggerMarkerHtml, conditionalTrigger: conditionalTrigger, readinessHtml: readinessHtml, ensureReadiness: ensureReadiness, loadReadinessPrice: loadReadinessPrice, panelHtml: panelHtml, sixLineReadinessFor: sixLineReadinessFor, ensureSixLineFlag: ensureSixLineFlag, ensureLadderHits: ensureLadderHits, shownSideFor: shownSideFor, ensureSideTruth: ensureSideTruth, ensurePairLadder: ensurePairLadder, cardStateFor: cardStateFor, feedEntryFor: feedEntryFor, ensureStaleTradeNotice: ensureStaleTradeNotice, ensureHeroState: ensureHeroState, ensureNowRowTruth: ensureNowRowTruth, ensureStrengthMeter: ensureStrengthMeter };   // test hook (read-only)
+    window.__mechFeed = { get: function () { return feed; }, mechanicalFor: mechanicalFor, getCurrentInstanceKey: function () { return currentInstanceKey; }, resolveCurrentState: resolveCurrentState, directionFor: directionFor, ensure: ensure, ensureHeadline: ensureHeadline, suppressStaleChip: suppressStaleChip, attnTarget: attnTarget, attnChipHtml: attnChipHtml, ensureAttnChip: ensureAttnChip, loadLivePrice: loadLivePrice, ensureBankHero: ensureBankHero, triggerMarkerHtml: triggerMarkerHtml, conditionalTrigger: conditionalTrigger, readinessHtml: readinessHtml, ensureReadiness: ensureReadiness, loadReadinessPrice: loadReadinessPrice, panelHtml: panelHtml, sixLineReadinessFor: sixLineReadinessFor, ensureSixLineFlag: ensureSixLineFlag, ensureLadderHits: ensureLadderHits, shownSideFor: shownSideFor, ensureSideTruth: ensureSideTruth, ensurePairLadder: ensurePairLadder, pairLadderShow: pairLadderShow, pairNearStopRow: pairNearStopRow, cardStateFor: cardStateFor, feedEntryFor: feedEntryFor, ensureStaleTradeNotice: ensureStaleTradeNotice, ensureHeroState: ensureHeroState, ensureNowRowTruth: ensureNowRowTruth, ensureStrengthMeter: ensureStrengthMeter };   // test hook (read-only)
   } catch (e) { if (window.console) console.warn('mechanical feed addon disabled:', e); }
 })();
 </script>
