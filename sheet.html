@@ -380,12 +380,13 @@ async function load(){
      had its claim withdrawn and must not be allowed to rank (2026-10-18). */
   const sideCardState=(d)=>{const e=mechSide(d);if(!e||!e.card_state)return null;if(e.lifecycle&&e.lifecycle.voided)return null;return e.card_state.value||null;};
   const sideTrigMs=(d)=>{const lc=(mechSide(d)||{}).lifecycle;const t=(lc&&lc.trigger&&lc.trigger.reached_at)?Date.parse(lc.trigger.reached_at):NaN;return isFinite(t)?t:null;};
+  const sideTps=(d)=>{const lc=(mechSide(d)||{}).lifecycle;return ((lc&&lc.targets)||[]).filter(x=>x&&x.reached_at).length;};
   const leadSide=(dirs,pubOf)=>{
     const Core=(typeof window!=="undefined"&&window.LevelUpCore)||null;
     if(!Core||!Core.pickPairSide)return dirs.length===1?dirs[0]:null;
     const at=(d)=>{let t=null;try{t=pubOf?pubOf(d):null;}catch(e){t=null;}
       return (t!==null&&t!==undefined&&isFinite(t))?t:sidePubMs(d);};
-    const picked=Core.pickPairSide(dirs.map(d=>({id:d,state:sideCardState(d),trigger_ms:sideTrigMs(d),published_ms:at(d)})));
+    const picked=Core.pickPairSide(dirs.map(d=>({id:d,state:sideCardState(d),trigger_ms:sideTrigMs(d),published_ms:at(d),tps:sideTps(d)})));
     return picked?picked.id:null;};
   const mechLiveRow=()=>{
     try{

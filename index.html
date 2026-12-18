@@ -1805,7 +1805,8 @@ a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
         var lc = it.entry && it.entry.lifecycle;
         var t = (lc && lc.trigger && lc.trigger.reached_at) ? Date.parse(lc.trigger.reached_at) : NaN;
         var p = (it.entry && it.entry.instance_published_at) ? Date.parse(it.entry.instance_published_at) : NaN;
-        return { id: it, state: cardStateValueOf(it.entry), trigger_ms: isFinite(t) ? t : null, published_ms: isFinite(p) ? p : null };
+        var tps = ((lc && lc.targets) || []).filter(function (x) { return x && x.reached_at; }).length;
+        return { id: it, state: cardStateValueOf(it.entry), trigger_ms: isFinite(t) ? t : null, published_ms: isFinite(p) ? p : null, tps: tps };
       });
     }
     /* `side` (2026-10-28): the board renders one tile per side, and a tile that names its own side has
@@ -1865,25 +1866,34 @@ a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
     }
     /* THE ONE WRITER of what a pair tile says about its OTHER side - the grid tile and the Active Now tile both
        call it. Folded: the side name and its reason, in the words file's words. Not folded (both live, nothing
-       banked): the other side's own tick row, from the same badgeHtml every tile uses. */
-    function pairExtrasHtml(asset, pi) {
-      if (!pi) return '';
+       banked): the other side's own tick row, from the same badgeHtml every tile uses. Built as elements, not
+       markup: nothing here is escaped, so nothing here can be mis-escaped. Returns the element, or null. */
+    function pairExtrasEl(asset, pi) {
+      if (!pi) return null;
       var other = pi.other, W = window.LevelUpWords, F = W && W.PAIR_FOLD;
-      var name = '<span class="pd d-' + other + '">' + (other === 'long' ? '&#9650; LONG SIDE' : '&#9660; SHORT SIDE') + '</span>';
+      var name = document.createElement('span'); name.className = 'pd d-' + other;
+      name.textContent = (other === 'long' ? '\u25b2 LONG SIDE' : '\u25bc SHORT SIDE');
       if (pi.folds[other]) {
         var reason = pi[other].fired ? (F && F.behind) : (F && F.not_in_play);
-        if (!reason) return '';
-        return '<div class="mech-pairfold">' + name + '<span>&middot; ' + escH(reason) + '</span></div>';
+        if (!reason) return null;
+        var line = document.createElement('div'); line.className = 'mech-pairfold';
+        var why = document.createElement('span'); why.textContent = '\u00b7 ' + reason;
+        line.appendChild(name); line.appendChild(why);
+        return line;
       }
       var b = badgeHtml(mechanicalFor(asset, currentInstanceKeyFor(asset), other), cardStateFor(asset, other));
-      return b ? '<div class="mech-pairother">' + name + b + '</div>' : '';
+      if (!b) return null;
+      var row = document.createElement('div'); row.className = 'mech-pairother';
+      var ticks = document.createElement('div'); ticks.innerHTML = b;
+      row.appendChild(name); if (ticks.firstChild) row.appendChild(ticks.firstChild);
+      return row;
     }
     /* Merge a live pair's two grid tiles into the leading side's tile. Undone first, every pass, so a Sheet
        re-render, a split, or a lead change can never leave half a merge behind. Insert-only otherwise. */
     function mergePairTiles() {
       Array.prototype.forEach.call(document.querySelectorAll('a.card.is-pair'), function (c) {
         c.classList.remove('is-pair');
-        Array.prototype.forEach.call(c.querySelectorAll('.mech-pairfold, .mech-pairother, .sidechip.mech-added'), function (n) { n.remove(); });
+        ['.mech-pairfold', '.mech-pairother', '.sidechip.mech-added'].forEach(function (sel) { Array.prototype.forEach.call(c.querySelectorAll(sel), function (n) { n.remove(); }); });
         if (c.dataset && c.dataset.pairHref) { c.setAttribute('href', c.dataset.pairHref); delete c.dataset.pairHref; }
       });
       Array.prototype.forEach.call(document.querySelectorAll('a.card[data-pair-merged]'), function (c) { c.style.display = ''; c.removeAttribute('data-pair-merged'); });
@@ -1903,11 +1913,10 @@ a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
         quiet.style.display = 'none'; quiet.setAttribute('data-pair-merged', pi.lead);
         lead.classList.add('is-pair');
         if (lead.dataset && !lead.dataset.pairHref) { lead.dataset.pairHref = lead.getAttribute('href'); lead.setAttribute('href', String(lead.getAttribute('href')).replace(/[?&]side=(long|short)/i, '')); }
-        var assetEl = lead.querySelector('.asset');
+        var assetEl = lead.querySelector('.asset') || lead;   // the ticker line on a real tile; the tile itself on a bare one
         if (assetEl) { var chip = document.createElement('span'); chip.className = 'sidechip side-' + pi.other + ' mech-added'; chip.textContent = pi.other.toUpperCase(); assetEl.appendChild(chip); }
-        var extras = pairExtrasHtml(g.asset, pi);
-        if (extras) {
-          var w = document.createElement('div'); w.innerHTML = extras; var el = w.firstChild;
+        var el = pairExtrasEl(g.asset, pi);
+        if (el) {
           var after = lead.querySelector('.mech-row') || lead.querySelector('.pill');
           if (after && after.parentNode) after.parentNode.insertBefore(el, after.nextSibling); else lead.appendChild(el);
         }
@@ -2285,12 +2294,12 @@ a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
         /* A pair tile (slice 2): both sides fired and neither folded is a state the words file names; otherwise
            the leading side's own status. Then the one other-side line, from the one writer. */
         var pi = c.getAttribute('data-pair') === '1' ? pairInfo(asset) : null;
-        Array.prototype.forEach.call(c.querySelectorAll('.mech-pairfold, .mech-pairother'), function (n) { n.remove(); });
+        ['.mech-pairfold', '.mech-pairother'].forEach(function (sel) { Array.prototype.forEach.call(c.querySelectorAll(sel), function (n) { n.remove(); }); });
         if (pi) {
           var Wp = window.LevelUpWords, Fp = Wp && Wp.PAIR_FOLD;
           if (pi.bothFired && !pi.anyFold && Fp && Fp.both_live && resolved) resolved = { text: Fp.both_live, kind: resolved.kind, state: resolved.state };
-          var ex = pairExtrasHtml(asset, pi);
-          if (ex) { var pw = document.createElement('div'); pw.innerHTML = ex; c.appendChild(pw.firstChild); }
+          var ex = pairExtrasEl(asset, pi);
+          if (ex) c.appendChild(ex);
         }
         if (!resolved) {
           /* 2026-10-30 (Angela, XRP: "why does xrp say Triggered not condition met"). cardHtmlActive()
@@ -2643,7 +2652,7 @@ a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
     load();
     setInterval(load, 60000);
     obs.observe(grid.parentNode, { childList: true, subtree: true });
-    window.__mechFeed = { get: function () { return feed; }, mechanicalFor: mechanicalFor, currentInstanceKeyFor: currentInstanceKeyFor, cardStateFor: cardStateFor, resolveCurrentState: resolveCurrentState, directionFor: directionFor, decorate: decorate, decorateActiveNow: decorateActiveNow, coinEligible: coinEligible, badgeHtml: badgeHtml, strengthStripFor: strengthStripFor, ensureTodayNote: ensureTodayNote, applyDeadWatchPanels: applyDeadWatchPanels, applyStaleTradeNotices: applyStaleTradeNotices, feedEntryFor: feedEntryFor, pairLive: pairLive, pairInfo: pairInfo, pairExtrasHtml: pairExtrasHtml, mergePairTiles: mergePairTiles };   // test hook (read-only)
+    window.__mechFeed = { get: function () { return feed; }, mechanicalFor: mechanicalFor, currentInstanceKeyFor: currentInstanceKeyFor, cardStateFor: cardStateFor, resolveCurrentState: resolveCurrentState, directionFor: directionFor, decorate: decorate, decorateActiveNow: decorateActiveNow, coinEligible: coinEligible, badgeHtml: badgeHtml, strengthStripFor: strengthStripFor, ensureTodayNote: ensureTodayNote, applyDeadWatchPanels: applyDeadWatchPanels, applyStaleTradeNotices: applyStaleTradeNotices, feedEntryFor: feedEntryFor, pairLive: pairLive, pairInfo: pairInfo, pairExtrasEl: pairExtrasEl, mergePairTiles: mergePairTiles };   // test hook (read-only)
   } catch (e) { if (window.console) console.warn('mechanical feed addon disabled:', e); }
 })();
 </script>

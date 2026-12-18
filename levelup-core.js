@@ -983,7 +983,16 @@
        TWO RUNNING SIDES ARE EXEMPT FROM THE WINDOW, as they were before: between two live trades the
        tie-break is the earlier trigger (PLS-19), and a window would drop the older one before that can be
        asked. ADA no longer depends on this exemption - rank carries it - but PEPE's two running sides do. */
-    const pool = bestRank === CARD_STATE_RANK.TRIGGERED ? top : pairBatch(top, o.windowMs);
+    let pool = bestRank === CARD_STATE_RANK.TRIGGERED ? top : pairBatch(top, o.windowMs);
+    /* BETWEEN TWO RUNNING SIDES, THE ONE THAT HAS BANKED MORE TARGETS LEADS (2026-12-17, the one-tile pair:
+       Chelsea's fold rule says the other side folds the moment this one banks its first target, and a folded
+       side must never lead). Only then the earlier trigger (PLS-19). `tps` is optional on a candidate; callers
+       that do not pass it get exactly the old order. */
+    if (bestRank === CARD_STATE_RANK.TRIGGERED && pool.length > 1 && pool.some((x) => x.tps != null)) {
+      const maxTps = Math.max.apply(null, pool.map((x) => Number(x.tps) || 0));
+      const banked = pool.filter((x) => (Number(x.tps) || 0) === maxTps);
+      if (banked.length) pool = banked;
+    }
     if (pool.length === 1) return pool[0];
     let best = null;
     for (let i = 0; i < pool.length; i++) {
