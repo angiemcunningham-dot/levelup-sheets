@@ -83,8 +83,18 @@ h1 em{font-style:normal;color:var(--pink)}
 .whytab:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .whypanel[hidden]{display:none}
 .whypub{font-size:11.5px;color:#6c7488;margin:0 0 4px}
-.rl .sidetag{display:inline-block;margin-left:8px;font-size:9px;letter-spacing:.1em;padding:2px 6px;border-radius:999px;border:1px solid currentColor;vertical-align:middle}
-.rl .sidetag.d-long{color:var(--green-d)}.rl .sidetag.d-short{color:var(--red-d)}
+/* EACH ROW ANNOUNCES ITS SIDE (Ang, 2026-12-18: with both sides fired and the fold open, interleaved rows were
+   hard to tell apart). A solid colour edge per side, a filled side label BEFORE the level name, and an opened
+   fold's rows on a grey band. Price order is unchanged - this is how a row says whose it is. */
+.ladder.pair .row[data-dir="long"]{box-shadow:inset 6px 0 0 var(--green)}
+.ladder.pair .row[data-dir="short"]{box-shadow:inset 6px 0 0 var(--red)}
+.ladder.pair .row.now{box-shadow:none}
+.ladder.pair .rl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rl .sidetag{display:inline-block;order:-1;font-size:10px;letter-spacing:.1em;padding:3px 8px;border-radius:6px;border:0;color:#fff;vertical-align:middle}
+.ladder.pair .rl .sidetag.d-long{background:var(--green-d)}.ladder.pair .rl .sidetag.d-short{background:var(--red-d)}
+.ladder.pair .row.is-folded{background:#F3F3F7}
+.ladder.pair .row.is-folded .rl .sidetag{opacity:.65}
+/* (side tag colours: see the filled labels above) */
 .ladder.pair .row.stop-pending{display:none}
 .ladder.pair .row.is-folded{display:none}
 .ladder.pair.open-long .row.is-folded[data-dir="long"]:not(.stop-pending),.ladder.pair.open-short .row.is-folded[data-dir="short"]:not(.stop-pending){display:grid;opacity:.5}   /* opening a fold never reveals a stop its side has not earned */
