@@ -163,6 +163,15 @@
    *                            claims nothing about where the side is now, because the column's own
    *                            status strip is what says that
    */
+  /* THE PAIR LADDER'S FOLD LINE (Ang 2026-12-11, Chelsea approved the mockup 2026-12-14). A side of a same-batch
+     pair folds into one line when the other side beat it to the trigger or banked its first target. The line
+     says why. PROVISIONAL like the rest: shown to Chelsea on the mockup, not yet confirmed verbatim. */
+  var PAIR_FOLD = {
+    not_in_play: 'not in play right now \u2014 could become a valid setup later, keep an eye out',
+    behind: 'behind \u2014 the other side leads',
+    open: 'tap to open',
+  };
+
   var LADDER_MARKS = {
     hit: '✓ Hit',
     stop_hit: '✓ Stop hit',
@@ -193,6 +202,7 @@
   root.LevelUpWords = {
     CARD_STATE_WORDS: CARD_STATE_WORDS,
     LADDER_MARKS: LADDER_MARKS,
+    PAIR_FOLD: PAIR_FOLD,
     DEAD_WATCH_SENTENCE: DEAD_WATCH_SENTENCE,
     STALE_TRADE_NOTICE: STALE_TRADE_NOTICE,
     fill: fill,
