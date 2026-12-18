@@ -1528,11 +1528,11 @@ load();setInterval(load,60000);
    leading side's tile: both side chips, and ONE line about the other side - folded with its reason, or its own
    tick row when both sides are live. The quiet tile is hidden, never removed; the merge is undone every pass. */
 a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
-.mech-pairfold,.mech-pairother{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:7px 0 0;font-size:11px;line-height:1.4;color:#6c7488}
-.mech-pairfold .pd,.mech-pairother .pd{font-family:"JetBrains Mono",monospace;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:10px}
-.mech-pairfold .pd.d-long,.mech-pairother .pd.d-long{color:var(--green-d)}.mech-pairfold .pd.d-short,.mech-pairother .pd.d-short{color:var(--red-d)}
-.mech-pairfold{color:#9aa1b2}.mech-pairfold .pd{color:#9aa1b2!important}
-.mech-pairother .mech-row{margin:0}
+.mech-foldline,.mech-otherside{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:7px 0 0;font-size:11px;line-height:1.4;color:#6c7488}
+.mech-foldline .pd,.mech-otherside .pd{font-family:"JetBrains Mono",monospace;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:10px}
+.mech-foldline .pd.d-long,.mech-otherside .pd.d-long{color:var(--green-d)}.mech-foldline .pd.d-short,.mech-otherside .pd.d-short{color:var(--red-d)}
+.mech-foldline{color:#9aa1b2}.mech-foldline .pd{color:#9aa1b2!important}
+.mech-otherside .mech-row{margin:0}
 .act-pair-span{margin:0 0 14px}.act-pair-span a.act-card{--ac:var(--pink);--ad:#A4006A;background:#FFF4FA}
 /* 2026-11-04: the pointer to a pair's other half. Deliberately quiet - one line of small type, no border,
    no chip - because it is a signpost to somewhere else on the page, not a claim about this setup. */
@@ -1881,36 +1881,28 @@ a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
       if (pi.folds[other]) {
         var reason = pi[other].fired ? (F && F.behind) : (F && F.not_in_play);
         if (!reason) return null;
-        var line = document.createElement('div'); line.className = 'mech-pairfold';
+        var line = document.createElement('div'); line.className = 'mech-foldline';
         var why = document.createElement('span'); why.textContent = '\u00b7 ' + reason;
         line.appendChild(name); line.appendChild(why);
         return line;
       }
       var b = badgeHtml(mechanicalFor(asset, currentInstanceKeyFor(asset), other), cardStateFor(asset, other));
       if (!b) return null;
-      var row = document.createElement('div'); row.className = 'mech-pairother';
+      var row = document.createElement('div'); row.className = 'mech-otherside';
       var ticks = document.createElement('div'); ticks.innerHTML = b;
       row.appendChild(name); if (ticks.firstChild) row.appendChild(ticks.firstChild);
       return row;
     }
     /* Merge a live pair's two grid tiles into the leading side's tile. Undone first, every pass, so a Sheet
        re-render, a split, or a lead change can never leave half a merge behind. Insert-only otherwise. */
-    function mergePairTiles() {
+    function mergePairTiles(groups) {
       Array.prototype.forEach.call(document.querySelectorAll('a.card.is-pair'), function (c) {
         c.classList.remove('is-pair');
-        ['.mech-pairfold', '.mech-pairother', '.sidechip.mech-added'].forEach(function (sel) { Array.prototype.forEach.call(c.querySelectorAll(sel), function (n) { n.remove(); }); });
+        ['.mech-foldline', '.mech-otherside', '.sidechip.mech-added'].forEach(function (sel) { Array.prototype.forEach.call(c.querySelectorAll(sel), function (n) { n.remove(); }); });
         if (c.dataset && c.dataset.pairHref) { c.setAttribute('href', c.dataset.pairHref); delete c.dataset.pairHref; }
       });
       Array.prototype.forEach.call(document.querySelectorAll('a.card[data-pair-merged]'), function (c) { c.style.display = ''; c.removeAttribute('data-pair-merged'); });
-      if (!feed || !feed.assets) return;
-      var groups = {};
-      Array.prototype.forEach.call(document.querySelectorAll('a.card'), function (c) {
-        var href = c.getAttribute('href') || '';
-        var m = /[?&]asset=([^&]+)/.exec(href), sm = /[?&]side=(long|short)/i.exec(href);
-        if (!m || !sm || !c.parentNode) return;
-        var asset = decodeURIComponent(m[1]).toUpperCase(), key = asset + '@' + (c.parentNode.id || '');
-        (groups[key] = groups[key] || { asset: asset })[sm[1].toLowerCase()] = c;
-      });
+      if (!feed || !feed.assets || !groups) return;
       Object.keys(groups).forEach(function (key) {
         var g = groups[key]; if (!g.long || !g.short) return;
         var pi = pairInfo(g.asset); if (!pi) return;
@@ -2299,7 +2291,7 @@ a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
         /* A pair tile (slice 2): both sides fired and neither folded is a state the words file names; otherwise
            the leading side's own status. Then the one other-side line, from the one writer. */
         var pi = c.getAttribute('data-pair') === '1' ? pairInfo(asset) : null;
-        ['.mech-pairfold', '.mech-pairother'].forEach(function (sel) { Array.prototype.forEach.call(c.querySelectorAll(sel), function (n) { n.remove(); }); });
+        if (c.querySelectorAll) ['.mech-foldline', '.mech-otherside'].forEach(function (sel) { Array.prototype.forEach.call(c.querySelectorAll(sel), function (n) { n.remove(); }); });
         if (pi) {
           var Wp = window.LevelUpWords, Fp = Wp && Wp.PAIR_FOLD;
           if (pi.bothFired && !pi.anyFold && Fp && Fp.both_live && resolved) resolved = { text: Fp.both_live, kind: resolved.kind, state: resolved.state };
@@ -2481,6 +2473,7 @@ a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
           staleEl.remove();
         }
       } catch (e) { /* a warning must never break the page either */ }
+        var pairGroups = {};
         Array.prototype.forEach.call(document.querySelectorAll('a.card'), function (c) {
           var href = c.getAttribute('href') || '';
           var m = /[?&]asset=([^&]+)/.exec(href); if (!m) return;
@@ -2490,6 +2483,8 @@ a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
              bug, printed twice. */
           var sm = /[?&]side=(long|short)/i.exec(href);
           var side = sm ? sm[1].toLowerCase() : null;
+          /* a side tile joins its pair group here, so the merge below never has to walk the tiles again */
+          if (side && c.parentNode) { var gk = asset + '@' + (c.parentNode.id || ''); (pairGroups[gk] = pairGroups[gk] || { asset: asset })[side] = c; }
           var old = c.querySelector('.mech-row'); if (old) old.remove();
           var oldCoin = c.querySelector('.mech-coin-card'); if (oldCoin) oldCoin.remove();
           var pill = c.querySelector('.pill');
@@ -2610,7 +2605,7 @@ a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
           }
         });
         /* last, so it sees the final visibility of every card this pass has hidden or relocated */
-        try { mergePairTiles(); } catch (e) { /* a merge is never worth breaking the page for */ }
+        try { mergePairTiles(pairGroups); } catch (e) { /* a merge is never worth breaking the page for */ }
         try { ensureTodayNote(); } catch (e) { /* a note is never worth breaking the page for */ }
         /* `why` reveals the readings that are NOT pointing the trade's way - the mockup's "failures on tap".
            The card is a link, so the click must not navigate. */
