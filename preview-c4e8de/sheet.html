@@ -108,6 +108,8 @@ h1 em{font-style:normal;color:var(--pink)}
 .ladder.pair .row.fold .caret{display:inline-block;transition:transform .15s}
 .ladder.pair .row.fold:not(.by-rule) .rl{color:var(--ink)}.ladder.pair .row.fold:not(.by-rule)[data-dir="long"] .rl{color:var(--green-d)}.ladder.pair .row.fold:not(.by-rule)[data-dir="short"] .rl{color:var(--red-d)}
 .dot.d-fold{background:#C9CCD6}
+.ladder.pair .mech-nearstop{cursor:pointer;margin-top:4px;font-size:12px;font-weight:600;letter-spacing:.02em}.ladder.pair .mech-nearstop .caret{display:inline-block;margin-right:4px}
+.ladder.pair .mech-nearstop.d-long{color:var(--green-d)}.ladder.pair .mech-nearstop.d-short{color:var(--red-d)}
 @media(prefers-reduced-motion:reduce){.ladder.pair .row.fold .caret{transition:none}}
 .page-levels-note{margin-top:18px}
 .dirtag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.06em}
@@ -658,6 +660,7 @@ async function livePrice(L){
   for(const lad of lads){
     let row=lad.querySelector(".row.now");
     if(!row){row=document.createElement("div");row.className="row now";row.innerHTML=`<div class="dot d-now"></div><div><div class="rl">NOW <span class="now-ts"></span></div><div class="rn">Live price. Everything above this line is earned, not assumed.</div></div><div class="rp"><span class="now-px"></span><small>live</small></div>`;}
+    row.dataset.p=String(px);   /* the live row carries its price like every other row (dataset.p, the way the rows below are read); the pair ladder reads it (2026-12-18) */
     const pxEl=row.querySelector(".now-px");if(pxEl)pxEl.textContent=fmt(px);
     const tsEl=row.querySelector(".now-ts");if(tsEl)tsEl.textContent=`(${nowStamp} ET)`;
     const rows=[...lad.querySelectorAll(".row:not(.now)")];let placed=false;
@@ -2082,6 +2085,43 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
       Array.prototype.forEach.call(document.querySelectorAll('.whypanel'), function (pnl) { pnl.hidden = pnl.getAttribute('data-dir') !== dir; });
       ensurePairLadder();
     }
+    /* NEAR THE STOP, LOOK AT THE OTHER SIDE (Ang 2026-12-18: 'when one side is approaching the stop it should have a
+       little language next to it that says be sure you check out the other side'). Only on a pair ladder with one
+       side open: when the live price (the NOW row's own number) is inside the board's ATTENTION band of the open
+       side's stop - the same bands and the same proximity math the % TO TRIGGER cards use, nothing re-derived - the
+       stop row gets one tappable line in the words file's words; the tap swaps to the other side. Returns the stop
+       row that earns the note, or null. A stop the side has not earned (stop-pending) never earns it. */
+    function pairNearStopRow(lad, dir) {
+      var A = window.LevelUpAttention; if (!A) return null;
+      var now = lad.querySelector('.row.now'); var price = now ? parseFloat(now.getAttribute('data-p')) : NaN;
+      if (!isFinite(price) || price <= 0) return null;
+      var stop = null;
+      Array.prototype.forEach.call(lad.querySelectorAll('.row'), function (r) {
+        if (!stop && r.getAttribute && r.getAttribute('data-dir') === dir && r.getAttribute('data-kind') === 'stop' && !r.classList.contains('stop-pending')) stop = r;
+      });
+      if (!stop) return null;
+      var lvl = parseFloat(stop.getAttribute('data-p')); if (!isFinite(lvl) || lvl <= 0) return null;
+      var p = proximityToLevel({ id: 'STOP', kind: 'stop', zone: { low: lvl, high: lvl } }, dir, price);
+      var near = p.state === 'INSIDE' || (p.state === 'APPROACHING' && p.band_ord >= 1);
+      return near ? stop : null;
+    }
+    function ensurePairNearStop(lad, shown, F) {
+      var want = shown ? pairNearStopRow(lad, shown) : null;
+      Array.prototype.forEach.call(lad.querySelectorAll('.mech-nearstop'), function (n) { if (!want || n.parentNode !== want.querySelector('.rl').parentNode) n.remove(); });
+      if (!want) return;
+      var other = shown === 'long' ? 'short' : 'long';
+      var text = (F && F.near_stop) || 'be sure you check out the other side';
+      var rl = want.querySelector('.rl'); var mid = rl && rl.parentNode; if (!mid) return;
+      var note = mid.querySelector('.mech-nearstop');
+      if (!note) {
+        note = document.createElement('div'); note.className = 'rn mech-nearstop d-' + other;
+        var caret = document.createElement('span'); caret.className = 'caret'; caret.textContent = '▸'; note.appendChild(caret);
+        var t = document.createElement('span'); t.className = 'nearstop-text'; note.appendChild(t);
+        if (note.addEventListener) note.addEventListener('click', function () { pairLadderShow(other); });
+        mid.appendChild(note);
+      }
+      var tx = note.querySelector('.nearstop-text'); if (tx && tx.textContent !== text) tx.textContent = text;
+    }
     function ensurePairLadder() {
       var lads = document.querySelectorAll('.ladder[data-pair]');
       if (!lads || !lads.length) return;
@@ -2133,6 +2173,7 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
           var first = shownRows[0] || rows[0];
           if (first && line.nextSibling !== first) lad.insertBefore(line, first);
         });
+        ensurePairNearStop(lad, shown, F);
       });
       var tabs = document.querySelectorAll('.whytab');
       var userPick = document.body && document.body.dataset && document.body.dataset.whyUser;
@@ -2527,7 +2568,7 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
        check on its own short interval - it is two DOM reads and a class toggle. */
     setInterval(ensureNowRowTruth, 2000);
     obs.observe(app, { childList: true });
-    window.__mechFeed = { get: function () { return feed; }, mechanicalFor: mechanicalFor, getCurrentInstanceKey: function () { return currentInstanceKey; }, resolveCurrentState: resolveCurrentState, directionFor: directionFor, ensure: ensure, ensureHeadline: ensureHeadline, suppressStaleChip: suppressStaleChip, attnTarget: attnTarget, attnChipHtml: attnChipHtml, ensureAttnChip: ensureAttnChip, loadLivePrice: loadLivePrice, coinEligible: coinEligible, coinBadgeHtml: coinBadgeHtml, ensureCoinHero: ensureCoinHero, triggerMarkerHtml: triggerMarkerHtml, conditionalTrigger: conditionalTrigger, readinessHtml: readinessHtml, ensureReadiness: ensureReadiness, loadReadinessPrice: loadReadinessPrice, panelHtml: panelHtml, sixLineReadinessFor: sixLineReadinessFor, ensureSixLineFlag: ensureSixLineFlag, ensureLadderHits: ensureLadderHits, shownSideFor: shownSideFor, ensureSideTruth: ensureSideTruth, ensurePairLadder: ensurePairLadder, pairLadderShow: pairLadderShow, cardStateFor: cardStateFor, feedEntryFor: feedEntryFor, ensureStaleTradeNotice: ensureStaleTradeNotice, ensureHeroState: ensureHeroState, ensureNowRowTruth: ensureNowRowTruth, ensureStrengthMeter: ensureStrengthMeter };   // test hook (read-only)
+    window.__mechFeed = { get: function () { return feed; }, mechanicalFor: mechanicalFor, getCurrentInstanceKey: function () { return currentInstanceKey; }, resolveCurrentState: resolveCurrentState, directionFor: directionFor, ensure: ensure, ensureHeadline: ensureHeadline, suppressStaleChip: suppressStaleChip, attnTarget: attnTarget, attnChipHtml: attnChipHtml, ensureAttnChip: ensureAttnChip, loadLivePrice: loadLivePrice, coinEligible: coinEligible, coinBadgeHtml: coinBadgeHtml, ensureCoinHero: ensureCoinHero, triggerMarkerHtml: triggerMarkerHtml, conditionalTrigger: conditionalTrigger, readinessHtml: readinessHtml, ensureReadiness: ensureReadiness, loadReadinessPrice: loadReadinessPrice, panelHtml: panelHtml, sixLineReadinessFor: sixLineReadinessFor, ensureSixLineFlag: ensureSixLineFlag, ensureLadderHits: ensureLadderHits, shownSideFor: shownSideFor, ensureSideTruth: ensureSideTruth, ensurePairLadder: ensurePairLadder, pairLadderShow: pairLadderShow, pairNearStopRow: pairNearStopRow, cardStateFor: cardStateFor, feedEntryFor: feedEntryFor, ensureStaleTradeNotice: ensureStaleTradeNotice, ensureHeroState: ensureHeroState, ensureNowRowTruth: ensureNowRowTruth, ensureStrengthMeter: ensureStrengthMeter };   // test hook (read-only)
   } catch (e) { if (window.console) console.warn('mechanical feed addon disabled:', e); }
 })();
 </script>
