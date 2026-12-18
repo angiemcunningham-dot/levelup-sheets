@@ -920,6 +920,21 @@
      same list the 2026-11-18 index.html relocation fix needs, so neither page keeps a list of its own). */
   const FINISHED_CARD_STATES = ['FINISHED_WIN', 'FINISHED_STOPPED', 'EXPIRED'];
   function cardStateIsFinished(value) { return FINISHED_CARD_STATES.indexOf(String(value || '')) > -1; }
+  /* THE FOLD RULE for a live same-batch pair (Ang 2026-12-11, Chelsea 2026-12-14): a side folds when the other side
+     beat it to the trigger, OR the moment the other side banks its first target. Inputs are plain per-side facts
+     ({ fired, tps }) so the detail page's ladder and the board's tile read ONE rule and cannot drift. */
+  function pairFolds(long, short) {
+    var L = long || {}, S = short || {};
+    var lb = (Number(L.tps) || 0) > 0, sb = (Number(S.tps) || 0) > 0;
+    /* BOTH BANKED (BNB 2026-12-17: the long banked at 14:53Z, the short three days earlier): the side that banked
+       FIRST leads and only the other folds. Without both first-target times nothing folds, rather than both. */
+    if (lb && sb) {
+      var lt = finiteOrNull(L.tp1_ms), st = finiteOrNull(S.tp1_ms);
+      if (lt !== null && st !== null && lt !== st) return { long: st < lt, short: lt < st };
+      return { long: false, short: false };
+    }
+    return { long: !!((S.fired && !L.fired) || sb), short: !!((L.fired && !S.fired) || lb) };
+  }
   function pairSideRank(state) {
     if (state === null || state === undefined) return UNMAPPED_TERMINAL_RANK;
     return Object.prototype.hasOwnProperty.call(CARD_STATE_RANK, state) ? CARD_STATE_RANK[state] : UNMAPPED_TERMINAL_RANK;
@@ -976,7 +991,21 @@
        TWO RUNNING SIDES ARE EXEMPT FROM THE WINDOW, as they were before: between two live trades the
        tie-break is the earlier trigger (PLS-19), and a window would drop the older one before that can be
        asked. ADA no longer depends on this exemption - rank carries it - but PEPE's two running sides do. */
-    const pool = bestRank === CARD_STATE_RANK.TRIGGERED ? top : pairBatch(top, o.windowMs);
+    let pool = bestRank === CARD_STATE_RANK.TRIGGERED ? top : pairBatch(top, o.windowMs);
+    /* BETWEEN TWO RUNNING SIDES, THE ONE THAT HAS BANKED MORE TARGETS LEADS (2026-12-17, the one-tile pair:
+       Chelsea's fold rule says the other side folds the moment this one banks its first target, and a folded
+       side must never lead). Only then the earlier trigger (PLS-19). `tps` is optional on a candidate; callers
+       that do not pass it get exactly the old order. */
+    if (bestRank === CARD_STATE_RANK.TRIGGERED && pool.length > 1 && pool.some((x) => x.tps != null)) {
+      const bankedAny = pool.filter((x) => (Number(x.tps) || 0) > 0);
+      if (bankedAny.length === 1) return bankedAny[0];
+      if (bankedAny.length > 1) {
+        /* both banked: whoever banked FIRST leads - the same clock pairFolds() reads, so the lead is never a folded side */
+        const timed = bankedAny.filter((x) => finiteOrNull(x.tp1_ms) !== null);
+        if (timed.length === bankedAny.length) { let first = timed[0]; for (const x of timed) if (x.tp1_ms < first.tp1_ms) first = x; return first; }
+        pool = bankedAny;
+      }
+    }
     if (pool.length === 1) return pool[0];
     let best = null;
     for (let i = 0; i < pool.length; i++) {
@@ -991,6 +1020,6 @@
     parseSheetTimestamp, scanNumbers, firstZone, parseTrigger, parseTargets, parseStop, parseSafety,
     extractLevels, levelFingerprint, edges, groupByAsset, groupBySetup, directionProbe, selectRows, buildSetup,
     buildAll, buildAllByAsset, assetOf, sideOf, keyOf, KEY_SEP,
-    PAIR_BATCH_WINDOW_MS, CARD_STATE_RANK, pairSideRank, pairBatch, pickPairSide, FINISHED_CARD_STATES, cardStateIsFinished,
+    PAIR_BATCH_WINDOW_MS, CARD_STATE_RANK, pairSideRank, pairBatch, pickPairSide, FINISHED_CARD_STATES, cardStateIsFinished, pairFolds,
   };
 });
