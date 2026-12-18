@@ -175,6 +175,15 @@
     both_live: 'BOTH SIDES TRIGGERED \u2014 PRICE DECIDES',   /* the pair tile when both fired and nothing is banked yet */
   };
 
+  /* THE BANKED STACK (Ang locked it 2026-12-17, build approved 2026-12-18). The count is a fact and needs no
+     approval. The tag is PROVISIONAL: Ang says NO LONGER VALID is Chelsea's phrase for a trade that banked a
+     target and then ended - it is also her sentence for a watch that never triggered (DEAD_WATCH_SENTENCE above),
+     so Chelsea confirms it before go-live. STOPPED stays with FINISHED_STOPPED only; the stack never prints it. */
+  var BANK = {
+    of: 'OF',
+    no_longer_valid: 'NO LONGER VALID',
+  };
+
   var LADDER_MARKS = {
     hit: '✓ Hit',
     stop_hit: '✓ Stop hit',
@@ -206,6 +215,7 @@
     CARD_STATE_WORDS: CARD_STATE_WORDS,
     LADDER_MARKS: LADDER_MARKS,
     PAIR_FOLD: PAIR_FOLD,
+    BANK: BANK,
     DEAD_WATCH_SENTENCE: DEAD_WATCH_SENTENCE,
     STALE_TRADE_NOTICE: STALE_TRADE_NOTICE,
     fill: fill,

@@ -690,6 +690,7 @@ load();setInterval(load,60000);
      detail page can no longer word the same fact two ways. Deliberately NOT inside levelup-core.js, which is
      GENERATED from the monitor repo - member-facing wording must never become a monitor deploy. -->
 <script id="att-words" src="levelup-words.js"></script>
+<script id="lu-bank" src="levelup-bank.js"></script>
 <script id="att-module">
 /*
  * LevelUp board — trigger-proximity ("LIVE ATTENTION") logic.  STAGING.
@@ -1522,7 +1523,7 @@ load();setInterval(load,60000);
 <style id="mech-css">
 /* MECHANICAL FEED (staging addon) - durable trigger/TP/stop facts computed from real market candles by the monitor,
    published separately from the Sheet. Purely additive: the Sheet stays the only authority for setup + status text. */
-.mech-row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.mech-bank{display:block;margin:8px 0 2px}   /* host of the banked stack (levelup-bank.js); it replaced the TP tick row 2026-12-18 */
 /* ONE TILE FOR A LIVE PAIR (Ang's design 2026-12-11, Chelsea approved 2026-12-14, slice 2 on 2026-12-17). While
    neither side of a same-batch pair has finished, the live layer merges the pair's two side tiles into the
    leading side's tile: both side chips, and ONE line about the other side - folded with its reason, or its own
@@ -1537,10 +1538,7 @@ a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
 /* 2026-11-04: the pointer to a pair's other half. Deliberately quiet - one line of small type, no border,
    no chip - because it is a signpost to somewhere else on the page, not a claim about this setup. */
 /* .mech-pair rules deleted 2026-12-11 with the signpost they styled - see the tombstone in decorate(). */
-.mech-tick{font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:700;letter-spacing:.04em;padding:3px 8px;border-radius:999px;border:1.5px solid var(--gray2);color:var(--gray)}
-.mech-tick.on{border-color:var(--green);color:var(--green-d);background:rgba(34,197,94,.08)}
-.mech-tick.stop{border-color:var(--red);color:var(--red-d);background:rgba(239,68,68,.08)}
-.mech-tick.complete{border-color:var(--pink);color:var(--pink);background:rgba(250,3,152,.06)}
+/* .mech-tick rules deleted 2026-12-18 with the tick row: the banked stack (levelup-bank.js) says what the ticks said */
 /* 2026-10-22: OPTION D, the placement Angela chose in "Where The Light Lives" - a full-width strip on the
    card with the count, a plain-language verdict and the unmet readings on tap. Never gates: a red strip
    still leaves the setup live, which is what the mockup said in so many words. */
@@ -1591,15 +1589,7 @@ a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
 .mech-headline.mech-closed{color:var(--gray)}
 .mech-headline.mech-complete{color:var(--pink)}
 .mech-headline.mech-expired{color:var(--gray)}
-/* COMPLETION COIN (2026-09-29) - see sheet.html's copy of this comment for the full rationale. Base .mech-coin is
-   the small inline badge still used by Active Now (unchanged). The main grid card instead gets .mech-coin-card
-   (2026-09-29, Angela-approved): pulled out of the headline text and absolutely positioned in the blank white
-   space beside the asset ticker (a.card is position:relative for this), sized up so it reads clearly at a glance. */
-.mech-coin{display:inline-flex;flex:none;width:16px;height:16px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.25);vertical-align:-3px;margin-right:5px}
-.mech-coin img{display:block;width:100%;height:100%;object-fit:cover;animation:mechCoinSpinIn .9s ease-out 1}
-.mech-coin.mech-coin-card{position:absolute;top:16px;right:18px;width:44px;height:44px;margin-right:0;box-shadow:0 0 0 2px rgba(0,0,0,.08),0 3px 10px rgba(0,0,0,.28)}
-@keyframes mechCoinSpinIn{from{transform:scale(1.22) rotate(0deg);opacity:0}to{transform:scale(1.22) rotate(360deg);opacity:1}}
-@media (prefers-reduced-motion:reduce){.mech-coin img{animation:none;transform:scale(1.22)}}
+/* .mech-coin rules deleted 2026-12-18: the completion coin image is gone; the banked stack (levelup-bank.js) is the coin now */
 .pill.mech-demoted{opacity:.55;font-size:10px;transform:scale(.92);transform-origin:left center}
 /* ITEM 2 (Ang, 2026-11-06): on any card that is NOT WATCHING, Chelsea's status pill is grey and
    neutral - never the orange Watching style. The orange is the board's colour for 'this is a live
@@ -1886,11 +1876,10 @@ a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
         line.appendChild(name); line.appendChild(why);
         return line;
       }
-      var b = badgeHtml(mechanicalFor(asset, currentInstanceKeyFor(asset), other), cardStateFor(asset, other));
+      var b = bankEl(asset, other, 'pair');
       if (!b) return null;
       var row = document.createElement('div'); row.className = 'mech-otherside';
-      var ticks = document.createElement('div'); ticks.innerHTML = b;
-      row.appendChild(name); if (ticks.firstChild) row.appendChild(ticks.firstChild);
+      row.appendChild(name); row.appendChild(b);
       return row;
     }
     /* Merge a live pair's two grid tiles into the leading side's tile. Undone first, every pass, so a Sheet
@@ -1960,7 +1949,10 @@ a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
          judged. They are gone: card_state answers all three, once, and resolveCurrentState() reads it. What
          is left is a ladder of facts - which targets were reached, which were banked before a stop, and when
          the trade fired - none of which the monitor publishes any other way. */
-      return { triggered: true, tp: tp, tpsBeforeStop: (lc.stop_boundary && lc.stop_boundary.tps_reached_before_stop) || [], triggerAt: lc.trigger.reached_at };
+      var tpAt = (lc.targets || []).filter(function (t) { return /^TP[0-9]+$/.test(t.level_id); })
+        .sort(function (x, y) { return x.level_id.localeCompare(y.level_id, undefined, { numeric: true }); })
+        .map(function (t) { return t.reached_at || null; });
+      return { triggered: true, tp: tp, tpAt: tpAt, endedAt: (lc.stop_boundary && lc.stop_boundary.reached_at) || lc.terminal_at || null, tpsBeforeStop: (lc.stop_boundary && lc.stop_boundary.tps_reached_before_stop) || [], triggerAt: lc.trigger.reached_at };
     }
     /* ===================================================================================================
        FIVE DUPLICATE DECIDERS WERE DELETED HERE (step 4, 2026-11-06).
@@ -2246,33 +2238,21 @@ a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
        stop bank progress? - which is the same decision resolveCurrentState() was making two inches above it
        and the monitor had already made. `state` is now passed in, so the row and the status line above it
        cannot disagree. Which TARGETS were reached stays a fact and stays here. */
-    function badgeHtml(m, state) {
-      if (!m) return '';
-      var parts = ['<span class="mech-tick on">&#10003; MET</span>'];
-      m.tp.forEach(function (hit, i) { parts.push('<span class="mech-tick' + (hit ? ' on' : '') + '">' + (hit ? '&#10003;' : '&#9675;') + ' TP' + (i + 1) + '</span>'); });
-      if (state === 'FINISHED_STOPPED') parts.push('<span class="mech-tick stop">&#9632; STOPPED</span>');
-      else if (state === 'FINISHED_WIN') {
-        // 2026-09-29: banked TP progress before the stop reads as a plain (non-alarm) tick, never the
-        // STOPPED alarm - the trade banked something. A full completion banks nothing before a stop.
-        if (m.tpsBeforeStop.length) parts.push('<span class="mech-tick">COMPLETE AFTER ' + m.tpsBeforeStop[m.tpsBeforeStop.length - 1] + '</span>');
-        else parts.push('<span class="mech-tick complete">&#10003; COMPLETE</span>');
-      }
-      return '<div class="mech-row" title="Observation of Chelsea’s published levels - not a signal, not the Sheet status">' + parts.join('') + '</div>';
-    }
-    /* COMPLETION COIN eligibility (2026-09-29) - see sheet.html's copy of this same function for the full
-       rationale. Approved member-facing rule (explicit, final): TP1 + TP2 + TP3 all reached, exactly. Reuses
-       mechanicalFor() as-is - never a second identity/lookup system - so an OLD completed instance can never
-       decorate a NEW current setup. */
-    function coinEligible(asset, side) {
-      var m = mechanicalFor(asset, currentInstanceKeyFor(asset), side);
-      /* 2026-11-06: "every objective reached" is FINISHED_WIN from the monitor, not m.complete re-derived
-         here. The coin rule itself is untouched and still exactly TP1 + TP2 + TP3: a FINISHED_WIN that only
-         banked TP1 and TP2 before a stop fails the three-tick test, which is the CAKE case COIN-8 pins. */
-      if (cardStateFor(asset, side) !== 'FINISHED_WIN') return false;
-      return !!(m && m.tp.length >= 3 && m.tp[0] && m.tp[1] && m.tp[2]);
-    }
-    function coinBadgeHtml() {
-      return '<span class="mech-coin" title="Level Up completion coin" role="img" aria-label="Level Up completion coin — all published targets reached"><img src="levelup_icon_coin_1024.png" alt=""></span>';
+    /* THE BANKED STACK on a card (Ang locked it 2026-12-17; built 2026-12-18 from the approved mockup). One host
+       per card, rebuilt each pass exactly like the tick row and the completion coin it replaces - and the
+       component remembers the trade by KEY (asset, side, instance, surface), so the 60-second rebuild never
+       replays a drop. The facts come from mechanicalFor() and card_state through LevelUpBank.fromFacts(): the
+       count, the gold coin and the grey tag are all read from the same ladder the ticks were. A stopped trade
+       with nothing banked gets no host at all: the card's own STOPPED headline stands alone. */
+    function bankEl(asset, side, surface) {
+      var B = window.LevelUpBank; if (!B || !B.fromFacts) return null;
+      var key = currentInstanceKeyFor(asset);
+      var data = B.fromFacts(mechanicalFor(asset, key, side), cardStateFor(asset, side));
+      if (!data || (data.stoppedAt != null && data.reached === 0)) return null;
+      var host = document.createElement('div'); host.className = 'mech-bank';
+      var el = document.createElement('span'); host.appendChild(el);
+      try { B.render(el, data, { key: asset + '|' + (side || '') + '|' + (key || '') + '|' + (surface || '') }); } catch (e) { return null; }
+      return host;
     }
     /* ACTIVE NOW reconciliation: att-ui's renderActive() (untouched) always writes a static "ACTIVE LONG"/"Triggered"
        label from the Sheet status alone. Once the mechanical feed confirms more (a specific TP hit, or a terminal
@@ -2286,7 +2266,7 @@ a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
            the asset would put the same label on both halves of a pair. */
         var anSide = (c.getAttribute('data-side') || '').toLowerCase();
         if (anSide !== 'long' && anSide !== 'short') anSide = null;
-        var oldRow = c.querySelector('.mech-row'); if (oldRow) oldRow.remove();
+        var oldRow = c.querySelector('.mech-bank'); if (oldRow) oldRow.remove();
         var resolved = resolveCurrentState(asset, anSide);
         /* A pair tile (slice 2): both sides fired and neither folded is a state the words file names; otherwise
            the leading side's own status. Then the one other-side line, from the one writer. */
@@ -2314,10 +2294,7 @@ a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
         if (statusEl) {
           statusEl.textContent = resolved.text;
           statusEl.classList.add('mech-reconciled');
-          if (resolved.kind === 'complete' && coinEligible(asset, anSide)) {
-            var wrap = document.createElement('span'); wrap.innerHTML = coinBadgeHtml();
-            statusEl.insertBefore(wrap.firstChild, statusEl.firstChild);
-          }
+          /* the completion coin that sat before this text is the banked stack below it now (2026-12-18) */
         }
         var tagEl = c.querySelector('.act-tag'); if (tagEl) tagEl.style.display = 'none';
         // 2026-10-04 (Angela, explicit): "we want to see it on the first tile next to the word triggered with a
@@ -2330,8 +2307,8 @@ a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
            the short tile read "ACTIVE SHORT - TP1 REACHED" above a row ticking TP1 AND TP2 - the label and
            the ticks on one tile describing different trades. The grid's own decorate() at the bottom of
            this file has always passed the side; this call site simply never did. */
-        var html = badgeHtml(mechanicalFor(asset, currentInstanceKeyFor(asset), anSide), cardStateFor(asset, anSide));
-        if (html && statusEl) { var d = document.createElement('div'); d.innerHTML = html; statusEl.parentNode.insertBefore(d.firstChild, statusEl.nextSibling); }
+        var bank = bankEl(asset, anSide, 'act');
+        if (bank && statusEl) statusEl.parentNode.insertBefore(bank, statusEl.nextSibling);
       });
     }
     /* EVERY SETUP PUBLISHED TODAY CAN LEGITIMATELY BE HIDDEN AT ONCE (2026-10-28).
@@ -2485,8 +2462,7 @@ a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
           var side = sm ? sm[1].toLowerCase() : null;
           /* a side tile joins its pair group here, so the merge below never has to walk the tiles again */
           if (side && c.parentNode) { var gk = asset + '@' + (c.parentNode.id || ''); (pairGroups[gk] = pairGroups[gk] || { asset: asset })[side] = c; }
-          var old = c.querySelector('.mech-row'); if (old) old.remove();
-          var oldCoin = c.querySelector('.mech-coin-card'); if (oldCoin) oldCoin.remove();
+          var old = c.querySelector('.mech-bank'); if (old) old.remove();
           var pill = c.querySelector('.pill');
           var oldHead = c.querySelector('.mech-headline'); if (oldHead) oldHead.remove();
           var oldLabel = c.querySelector('.mech-pill-label'); if (oldLabel) oldLabel.remove();
@@ -2500,13 +2476,7 @@ a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
             else pill.classList.remove('pill-neutral');
             if (resolved) {
               pill.classList.add('mech-demoted');
-              // 2026-09-29 (Angela-approved): the Coin moves out of the inline headline text into the blank
-              // white space beside the asset ticker instead - see .mech-coin-card above.
-              if (resolved.kind === 'complete' && coinEligible(asset, side)) {
-                var coinWrap = document.createElement('span'); coinWrap.innerHTML = coinBadgeHtml();
-                var coinEl = coinWrap.firstChild; coinEl.classList.add('mech-coin-card');
-                c.appendChild(coinEl);
-              }
+              /* the completion coin beside the ticker is gone (2026-12-18): the banked stack under the state line is the coin now */
               var hd = document.createElement('div'); hd.innerHTML = '<div class="mech-headline mech-' + resolved.kind + '">' + resolved.text + '</div>';
               pill.parentNode.insertBefore(hd.firstChild, pill);
               // label the demoted pill so it reads as Chelsea's source status, not a second current-state claim
@@ -2538,8 +2508,8 @@ a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
              TRACKED, CANNOT TRIGGER - STOP BROKEN BEFORE ENTRY. That is the duplication this step removes:
              the BTC long card carried the CANNOT TRIGGER chip AND the sentence AND a WATCHING pill. What is
              left is the TP ladder, which is a row of facts and not a second status. */
-          var html = badgeHtml(mechanicalFor(asset, currentInstanceKeyFor(asset), side), cardStateFor(asset, side));
-          if (html) { var d = document.createElement('div'); d.innerHTML = html; if (pill && pill.parentNode) pill.parentNode.insertBefore(d.firstChild, pill.nextSibling); }
+          var bank = bankEl(asset, side, 'grid');
+          if (bank && pill && pill.parentNode) pill.parentNode.insertBefore(bank, pill.nextSibling);
           /* THE "OTHER SIDE" SIGNPOST WAS DELETED HERE (Ang, 2026-12-11; Chelsea, 2026-11-19).
              Chelsea's rule: two directions on one coin are TWO SEPARATE TRADES ON TWO SEPARATE CARDS, never
              combined. The line this block wrote - "SHORT SIDE STOPPED · in Previous Calls" under today's
@@ -2652,7 +2622,7 @@ a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
     load();
     setInterval(load, 60000);
     obs.observe(grid.parentNode, { childList: true, subtree: true });
-    window.__mechFeed = { get: function () { return feed; }, mechanicalFor: mechanicalFor, currentInstanceKeyFor: currentInstanceKeyFor, cardStateFor: cardStateFor, resolveCurrentState: resolveCurrentState, directionFor: directionFor, decorate: decorate, decorateActiveNow: decorateActiveNow, coinEligible: coinEligible, badgeHtml: badgeHtml, strengthStripFor: strengthStripFor, ensureTodayNote: ensureTodayNote, applyDeadWatchPanels: applyDeadWatchPanels, applyStaleTradeNotices: applyStaleTradeNotices, feedEntryFor: feedEntryFor, pairLive: pairLive, pairInfo: pairInfo, pairExtrasEl: pairExtrasEl, mergePairTiles: mergePairTiles };   // test hook (read-only)
+    window.__mechFeed = { get: function () { return feed; }, mechanicalFor: mechanicalFor, currentInstanceKeyFor: currentInstanceKeyFor, cardStateFor: cardStateFor, resolveCurrentState: resolveCurrentState, directionFor: directionFor, decorate: decorate, decorateActiveNow: decorateActiveNow, bankEl: bankEl, strengthStripFor: strengthStripFor, ensureTodayNote: ensureTodayNote, applyDeadWatchPanels: applyDeadWatchPanels, applyStaleTradeNotices: applyStaleTradeNotices, feedEntryFor: feedEntryFor, pairLive: pairLive, pairInfo: pairInfo, pairExtrasEl: pairExtrasEl, mergePairTiles: mergePairTiles };   // test hook (read-only)
   } catch (e) { if (window.console) console.warn('mechanical feed addon disabled:', e); }
 })();
 </script>
