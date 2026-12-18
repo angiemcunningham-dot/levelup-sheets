@@ -2041,16 +2041,15 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
       var tps = ((lc && lc.targets) || []).filter(function (t) { return t && t.reached_at; }).length;
       return { state: ladderCardState(dir, picked), fired: fired, tps: tps };
     }
-    function pairFolds(Lf, Sf) {
-      return { long: (Sf.fired && !Lf.fired) || Sf.tps > 0, short: (Lf.fired && !Sf.fired) || Lf.tps > 0 };
-    }
+    /* pairFolds() moved to levelup-core.js (2026-12-17, slice 2): the board tile reads the same rule. */
     function ensurePairLadder() {
       var lads = document.querySelectorAll('.ladder[data-pair]');
       if (!lads || !lads.length) return;
       var W = window.LevelUpWords, F = (W && W.PAIR_FOLD) || null;
       var Lf = pairFacts('long'), Sf = pairFacts('short');
       if (!Lf || !Sf) return;
-      var folded = pairFolds(Lf, Sf);
+      var CoreF = window.LevelUpCore; if (!CoreF || !CoreF.pairFolds) return;
+      var folded = CoreF.pairFolds(Lf, Sf);
       var reason = function (dir) {
         var f = dir === 'long' ? Lf : Sf;
         return f.fired ? (F ? F.behind : 'Behind - the other side leads') : (F ? F.not_in_play : 'Not in play right now');

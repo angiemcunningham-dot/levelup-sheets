@@ -920,6 +920,13 @@
      same list the 2026-11-18 index.html relocation fix needs, so neither page keeps a list of its own). */
   const FINISHED_CARD_STATES = ['FINISHED_WIN', 'FINISHED_STOPPED', 'EXPIRED'];
   function cardStateIsFinished(value) { return FINISHED_CARD_STATES.indexOf(String(value || '')) > -1; }
+  /* THE FOLD RULE for a live same-batch pair (Ang 2026-12-11, Chelsea 2026-12-14): a side folds when the other side
+     beat it to the trigger, OR the moment the other side banks its first target. Inputs are plain per-side facts
+     ({ fired, tps }) so the detail page's ladder and the board's tile read ONE rule and cannot drift. */
+  function pairFolds(long, short) {
+    var L = long || {}, S = short || {};
+    return { long: !!((S.fired && !L.fired) || S.tps > 0), short: !!((L.fired && !S.fired) || L.tps > 0) };
+  }
   function pairSideRank(state) {
     if (state === null || state === undefined) return UNMAPPED_TERMINAL_RANK;
     return Object.prototype.hasOwnProperty.call(CARD_STATE_RANK, state) ? CARD_STATE_RANK[state] : UNMAPPED_TERMINAL_RANK;
@@ -991,6 +998,6 @@
     parseSheetTimestamp, scanNumbers, firstZone, parseTrigger, parseTargets, parseStop, parseSafety,
     extractLevels, levelFingerprint, edges, groupByAsset, groupBySetup, directionProbe, selectRows, buildSetup,
     buildAll, buildAllByAsset, assetOf, sideOf, keyOf, KEY_SEP,
-    PAIR_BATCH_WINDOW_MS, CARD_STATE_RANK, pairSideRank, pairBatch, pickPairSide, FINISHED_CARD_STATES, cardStateIsFinished,
+    PAIR_BATCH_WINDOW_MS, CARD_STATE_RANK, pairSideRank, pairBatch, pickPairSide, FINISHED_CARD_STATES, cardStateIsFinished, pairFolds,
   };
 });
