@@ -925,7 +925,15 @@
      ({ fired, tps }) so the detail page's ladder and the board's tile read ONE rule and cannot drift. */
   function pairFolds(long, short) {
     var L = long || {}, S = short || {};
-    return { long: !!((S.fired && !L.fired) || S.tps > 0), short: !!((L.fired && !S.fired) || L.tps > 0) };
+    var lb = (Number(L.tps) || 0) > 0, sb = (Number(S.tps) || 0) > 0;
+    /* BOTH BANKED (BNB 2026-12-17: the long banked at 14:53Z, the short three days earlier): the side that banked
+       FIRST leads and only the other folds. Without both first-target times nothing folds, rather than both. */
+    if (lb && sb) {
+      var lt = finiteOrNull(L.tp1_ms), st = finiteOrNull(S.tp1_ms);
+      if (lt !== null && st !== null && lt !== st) return { long: st < lt, short: lt < st };
+      return { long: false, short: false };
+    }
+    return { long: !!((S.fired && !L.fired) || sb), short: !!((L.fired && !S.fired) || lb) };
   }
   function pairSideRank(state) {
     if (state === null || state === undefined) return UNMAPPED_TERMINAL_RANK;
@@ -989,9 +997,14 @@
        side must never lead). Only then the earlier trigger (PLS-19). `tps` is optional on a candidate; callers
        that do not pass it get exactly the old order. */
     if (bestRank === CARD_STATE_RANK.TRIGGERED && pool.length > 1 && pool.some((x) => x.tps != null)) {
-      const maxTps = Math.max.apply(null, pool.map((x) => Number(x.tps) || 0));
-      const banked = pool.filter((x) => (Number(x.tps) || 0) === maxTps);
-      if (banked.length) pool = banked;
+      const bankedAny = pool.filter((x) => (Number(x.tps) || 0) > 0);
+      if (bankedAny.length === 1) return bankedAny[0];
+      if (bankedAny.length > 1) {
+        /* both banked: whoever banked FIRST leads - the same clock pairFolds() reads, so the lead is never a folded side */
+        const timed = bankedAny.filter((x) => finiteOrNull(x.tp1_ms) !== null);
+        if (timed.length === bankedAny.length) { let first = timed[0]; for (const x of timed) if (x.tp1_ms < first.tp1_ms) first = x; return first; }
+        pool = bankedAny;
+      }
     }
     if (pool.length === 1) return pool[0];
     let best = null;

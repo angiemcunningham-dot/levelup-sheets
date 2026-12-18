@@ -381,12 +381,13 @@ async function load(){
   const sideCardState=(d)=>{const e=mechSide(d);if(!e||!e.card_state)return null;if(e.lifecycle&&e.lifecycle.voided)return null;return e.card_state.value||null;};
   const sideTrigMs=(d)=>{const lc=(mechSide(d)||{}).lifecycle;const t=(lc&&lc.trigger&&lc.trigger.reached_at)?Date.parse(lc.trigger.reached_at):NaN;return isFinite(t)?t:null;};
   const sideTps=(d)=>{const lc=(mechSide(d)||{}).lifecycle;return ((lc&&lc.targets)||[]).filter(x=>x&&x.reached_at).length;};
+  const sideTp1Ms=(d)=>{const lc=(mechSide(d)||{}).lifecycle;const h=((lc&&lc.targets)||[]).filter(x=>x&&x.reached_at).map(x=>Date.parse(x.reached_at)).filter(isFinite);return h.length?Math.min(...h):null;};
   const leadSide=(dirs,pubOf)=>{
     const Core=(typeof window!=="undefined"&&window.LevelUpCore)||null;
     if(!Core||!Core.pickPairSide)return dirs.length===1?dirs[0]:null;
     const at=(d)=>{let t=null;try{t=pubOf?pubOf(d):null;}catch(e){t=null;}
       return (t!==null&&t!==undefined&&isFinite(t))?t:sidePubMs(d);};
-    const picked=Core.pickPairSide(dirs.map(d=>({id:d,state:sideCardState(d),trigger_ms:sideTrigMs(d),published_ms:at(d),tps:sideTps(d)})));
+    const picked=Core.pickPairSide(dirs.map(d=>({id:d,state:sideCardState(d),trigger_ms:sideTrigMs(d),published_ms:at(d),tps:sideTps(d),tp1_ms:sideTp1Ms(d)})));
     return picked?picked.id:null;};
   const mechLiveRow=()=>{
     try{
@@ -2039,8 +2040,8 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
       if (!picked || !picked.entry || !feedInstanceCurrent(ASSET_, picked.entry)) return null;
       var lc = picked.entry.lifecycle || null;
       var fired = !!(lc && lc.trigger && lc.trigger.reached_at);
-      var tps = ((lc && lc.targets) || []).filter(function (t) { return t && t.reached_at; }).length;
-      return { state: ladderCardState(dir, picked), fired: fired, tps: tps };
+      var hit = ((lc && lc.targets) || []).filter(function (t) { return t && t.reached_at; }).map(function (t) { return Date.parse(t.reached_at); }).filter(isFinite);
+      return { state: ladderCardState(dir, picked), fired: fired, tps: hit.length, tp1_ms: hit.length ? Math.min.apply(null, hit) : null };
     }
     /* pairFolds() moved to levelup-core.js (2026-12-17, slice 2): the board tile reads the same rule. */
     function ensurePairLadder() {

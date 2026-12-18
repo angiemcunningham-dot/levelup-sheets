@@ -1805,8 +1805,8 @@ a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
         var lc = it.entry && it.entry.lifecycle;
         var t = (lc && lc.trigger && lc.trigger.reached_at) ? Date.parse(lc.trigger.reached_at) : NaN;
         var p = (it.entry && it.entry.instance_published_at) ? Date.parse(it.entry.instance_published_at) : NaN;
-        var tps = ((lc && lc.targets) || []).filter(function (x) { return x && x.reached_at; }).length;
-        return { id: it, state: cardStateValueOf(it.entry), trigger_ms: isFinite(t) ? t : null, published_ms: isFinite(p) ? p : null, tps: tps };
+        var hits = ((lc && lc.targets) || []).filter(function (x) { return x && x.reached_at; }).map(function (x) { return Date.parse(x.reached_at); }).filter(isFinite);
+        return { id: it, state: cardStateValueOf(it.entry), trigger_ms: isFinite(t) ? t : null, published_ms: isFinite(p) ? p : null, tps: hits.length, tp1_ms: hits.length ? Math.min.apply(null, hits) : null };
       });
     }
     /* `side` (2026-10-28): the board renders one tile per side, and a tile that names its own side has
@@ -1842,7 +1842,12 @@ a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
       var L = feed.assets[asset + '|LONG'], S = feed.assets[asset + '|SHORT'];
       if (!L || !S || L.paired_with !== asset + '|SHORT' || S.paired_with !== asset + '|LONG') return false;
       var Core = window.LevelUpCore;
-      if (!Core || !Core.cardStateIsFinished || !Core.pairFolds) return false;
+      if (!Core || !Core.cardStateIsFinished || !Core.pairFolds || !Core.pairBatch) return false;
+      /* SAME BATCH, by the parser's own window. paired_with is the Diamond-rule link and spans days (BNB on
+         2026-12-17 was paired with a short from the 14th); Chelsea's one-tile pair is two sides posted TOGETHER. */
+      var pm = function (e) { var t = e.instance_published_at ? Date.parse(e.instance_published_at) : NaN; return isFinite(t) ? t : null; };
+      if (pm(L) === null || pm(S) === null) return false;
+      if (Core.pairBatch([{ published_ms: pm(L) }, { published_ms: pm(S) }]).length !== 2) return false;
       if (!feedInstanceCurrent(asset, L) || !feedInstanceCurrent(asset, S)) return false;
       var ls = cardStateFor(asset, 'long'), ss = cardStateFor(asset, 'short');
       if (!ls || !ss) return false;
@@ -1850,8 +1855,8 @@ a.card.is-pair,a.act-card.is-pair{border-color:var(--pink)}
     }
     function pairSideFacts(asset, dir) {
       var picked = feedEntryFor(asset, dir), lc = picked && picked.entry && picked.entry.lifecycle;
-      return { fired: !!(lc && lc.trigger && lc.trigger.reached_at),
-               tps: ((lc && lc.targets) || []).filter(function (t) { return t && t.reached_at; }).length };
+      var hit = ((lc && lc.targets) || []).filter(function (t) { return t && t.reached_at; }).map(function (t) { return Date.parse(t.reached_at); }).filter(isFinite);
+      return { fired: !!(lc && lc.trigger && lc.trigger.reached_at), tps: hit.length, tp1_ms: hit.length ? Math.min.apply(null, hit) : null };
     }
     /* Everything the two tiles need to know, computed once: the leading side (the same pickPairSide every surface
        uses), which side folds (the ONE fold rule, LevelUpCore.pairFolds - the detail page's ladder reads the same
