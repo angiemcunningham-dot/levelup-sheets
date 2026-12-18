@@ -650,7 +650,7 @@ async function livePrice(L){
   for(const lad of lads){
     let row=lad.querySelector(".row.now");
     if(!row){row=document.createElement("div");row.className="row now";row.innerHTML=`<div class="dot d-now"></div><div><div class="rl">NOW <span class="now-ts"></span></div><div class="rn">Live price. Everything above this line is earned, not assumed.</div></div><div class="rp"><span class="now-px"></span><small>live</small></div>`;}
-    row.setAttribute("data-p",String(px));   /* the live row carries its price like every other row; the pair ladder reads it (2026-12-18) */
+    row.dataset.p=String(px);   /* the live row carries its price like every other row (dataset.p, the way the rows below are read); the pair ladder reads it (2026-12-18) */
     const pxEl=row.querySelector(".now-px");if(pxEl)pxEl.textContent=fmt(px);
     const tsEl=row.querySelector(".now-ts");if(tsEl)tsEl.textContent=`(${nowStamp} ET)`;
     const rows=[...lad.querySelectorAll(".row:not(.now)")];let placed=false;
