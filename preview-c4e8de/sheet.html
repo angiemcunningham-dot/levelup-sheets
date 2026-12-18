@@ -90,15 +90,23 @@ h1 em{font-style:normal;color:var(--pink)}
 .whytab:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .whypanel[hidden]{display:none}
 .whypub{font-size:11.5px;color:#6c7488;margin:0 0 4px}
-.rl .sidetag{display:inline-block;margin-left:8px;font-size:9px;letter-spacing:.1em;padding:2px 6px;border-radius:999px;border:1px solid currentColor;vertical-align:middle}
-.rl .sidetag.d-long{color:var(--green-d)}.rl .sidetag.d-short{color:var(--red-d)}
+/* EACH ROW ANNOUNCES ITS SIDE (Ang, 2026-12-18: with both sides fired and the fold open, interleaved rows were
+   hard to tell apart). A solid colour edge per side, a filled side label BEFORE the level name, and an opened
+   fold's rows on a grey band. Price order is unchanged - this is how a row says whose it is. */
+.ladder.pair .row[data-dir="long"]{box-shadow:inset 6px 0 0 var(--green)}
+.ladder.pair .row[data-dir="short"]{box-shadow:inset 6px 0 0 var(--red)}
+.ladder.pair .row.now{box-shadow:none}
+.ladder.pair .rl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rl .sidetag{display:inline-block;order:-1;font-size:10px;letter-spacing:.1em;padding:3px 8px;border-radius:6px;border:0;color:#fff;vertical-align:middle}
+.ladder.pair .rl .sidetag.d-long{background:var(--green-d)}.ladder.pair .rl .sidetag.d-short{background:var(--red-d)}
+/* (side tag colours: see the filled labels above) */
 .ladder.pair .row.stop-pending{display:none}
 .ladder.pair .row.is-folded{display:none}
-.ladder.pair.open-long .row.is-folded[data-dir="long"]:not(.stop-pending),.ladder.pair.open-short .row.is-folded[data-dir="short"]:not(.stop-pending){display:grid;opacity:.5}   /* opening a fold never reveals a stop its side has not earned */
+/* (the dimmed in-place expand is gone, 2026-12-18: tapping a collapsed line SWAPS which side is open) */
 .ladder.pair .row.fold{cursor:pointer;background:#F6F6F9}
 .ladder.pair .row.fold .rl{color:#6c7488;font-size:12px}.ladder.pair .row.fold .rn{color:#9aa1b2}.ladder.pair .row.fold .rp small{color:#9aa1b2}
 .ladder.pair .row.fold .caret{display:inline-block;transition:transform .15s}
-.ladder.pair.open-long .row.fold[data-dir="long"] .caret,.ladder.pair.open-short .row.fold[data-dir="short"] .caret{transform:rotate(90deg)}
+.ladder.pair .row.fold:not(.by-rule) .rl{color:var(--ink)}.ladder.pair .row.fold:not(.by-rule)[data-dir="long"] .rl{color:var(--green-d)}.ladder.pair .row.fold:not(.by-rule)[data-dir="short"] .rl{color:var(--red-d)}
 .dot.d-fold{background:#C9CCD6}
 @media(prefers-reduced-motion:reduce){.ladder.pair .row.fold .caret{transition:none}}
 .page-levels-note{margin-top:18px}
@@ -2040,8 +2048,10 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
        facts and nothing else: did the side fire, how many targets has it banked. Decides, once, for both sides:
          - a STOP row shows only once its own side has fired (a stop belongs to a trade; no trade, no stop);
          - a side FOLDS when the other side beat it to the trigger, OR the moment the other side banks its first
-           target. Folded rows are hidden behind ONE line placed where the side's top level falls; a tap opens
-           them, dimmed, nothing crossed out. The line says why, in words from levelup-words.js PAIR_FOLD;
+           target. Folded rows are hidden behind ONE line placed where the side's top level falls. A tap on that
+           line SWAPS which side is open: the folded side's rows come out and the side in play folds into a line of
+           its own (Ang 2026-12-18: interleaved rows of both sides were unreadable). Nothing crossed out, nothing
+           dimmed. Each line says why, in words from levelup-words.js PAIR_FOLD;
          - the Why follows the ladder: a folded side's tab dims, and unless the member has tapped a tab, the
            side in play is the open one.
        Idempotent and insert-only like every ensure* here. Without both sides' facts it says nothing. */
@@ -2054,6 +2064,24 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
       return { state: ladderCardState(dir, picked), fired: fired, tps: hit.length, tp1_ms: hit.length ? Math.min.apply(null, hit) : null };
     }
     /* pairFolds() moved to levelup-core.js (2026-12-17, slice 2): the board tile reads the same rule. */
+    /* WHICH SIDE IS OPEN. One side's rows show at a time (Ang, 2026-12-18: 'open the other side and the active side
+       collapses'). By default the side in play; a tap on the collapsed line swaps. The member's choice lives on
+       <body> so the 60-second re-render keeps it, and it resets when the fold rule changes (a side fires or banks). */
+    function pairShownSide(folds) {
+      var rule = folds.long && !folds.short ? 'short' : folds.short && !folds.long ? 'long' : null;
+      if (!rule) return null;                                  // nothing folded: both sides show
+      var b = document.body && document.body.dataset;
+      if (b && b.ladderRule !== rule) { b.ladderRule = rule; delete b.ladderShow; }
+      var pick = b && b.ladderShow;
+      return (pick === 'long' || pick === 'short') ? pick : rule;
+    }
+    function pairLadderShow(dir) {
+      var b = document.body && document.body.dataset; if (!b) return;
+      b.ladderShow = dir; b.whyUser = dir;                      // the Why follows the side you opened
+      Array.prototype.forEach.call(document.querySelectorAll('.whytab'), function (t) { t.setAttribute('aria-selected', t.getAttribute('data-dir') === dir ? 'true' : 'false'); });
+      Array.prototype.forEach.call(document.querySelectorAll('.whypanel'), function (pnl) { pnl.hidden = pnl.getAttribute('data-dir') !== dir; });
+      ensurePairLadder();
+    }
     function ensurePairLadder() {
       var lads = document.querySelectorAll('.ladder[data-pair]');
       if (!lads || !lads.length) return;
@@ -2062,54 +2090,56 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
       if (!Lf || !Sf) return;
       var CoreF = window.LevelUpCore; if (!CoreF || !CoreF.pairFolds) return;
       var folded = CoreF.pairFolds(Lf, Sf);
+      var shown = pairShownSide(folded);
       var reason = function (dir) {
         var f = dir === 'long' ? Lf : Sf;
+        if (!folded[dir]) return F ? F.leading : 'in play';   // collapsed by the member, not by the rule
         return f.fired ? (F ? F.behind : 'Behind - the other side leads') : (F ? F.not_in_play : 'Not in play right now');
       };
       Array.prototype.forEach.call(lads, function (lad) {
+        if (lad.setAttribute) lad.setAttribute('data-show', shown || 'both');
         ['long', 'short'].forEach(function (dir) {
           var f = dir === 'long' ? Lf : Sf;
+          var hidden = shown !== null && dir !== shown;
           var rows = Array.prototype.filter.call(lad.querySelectorAll('.row'), function (r) {
             return r.getAttribute && r.getAttribute('data-dir') === dir && !(r.classList && r.classList.contains('fold'));
           });
           rows.forEach(function (r) {
             var isStop = (r.getAttribute('data-kind') || '') === 'stop';
             r.classList.toggle('stop-pending', isStop && !f.fired);
-            r.classList.toggle('is-folded', !!folded[dir]);
+            r.classList.toggle('is-folded', hidden);
           });
           var line = null;
           Array.prototype.forEach.call(lad.querySelectorAll('.row.fold'), function (r) { if (!line && r.getAttribute('data-dir') === dir) line = r; });
-          if (!folded[dir]) { if (line) line.remove(); return; }
-          var shown = rows.filter(function (r) { return !r.classList.contains('stop-pending'); });
+          if (!hidden) { if (line) line.remove(); return; }
+          var shownRows = rows.filter(function (r) { return !r.classList.contains('stop-pending'); });
           var text = (dir === 'long' ? 'LONG SIDE' : 'SHORT SIDE') + ' \u00b7 ' + reason(dir);
-          var sub = shown.length + ' levels \u00b7 ' + (F ? F.open : 'tap to open');
+          var sub = shownRows.length + ' levels \u00b7 ' + (F ? F.open : 'tap to open');
           if (!line) {
             line = document.createElement('div');
             line.className = 'row fold';
             line.setAttribute('data-dir', dir);
             var dot = document.createElement('div'); dot.className = 'dot d-fold'; line.appendChild(dot);
             var mid = document.createElement('div'); var rl = document.createElement('div'); rl.className = 'rl';
-            var caret = document.createElement('span'); caret.className = 'caret'; caret.textContent = '▸'; rl.appendChild(caret);
+            var caret = document.createElement('span'); caret.className = 'caret'; caret.textContent = '\u25b8'; rl.appendChild(caret);
             var ftx = document.createElement('span'); ftx.className = 'fold-text'; rl.appendChild(ftx); mid.appendChild(rl);
             var fsb = document.createElement('div'); fsb.className = 'rn fold-sub'; mid.appendChild(fsb); line.appendChild(mid);
             var rp = document.createElement('div'); rp.className = 'rp'; var sm = document.createElement('small'); sm.textContent = 'folded'; rp.appendChild(sm); line.appendChild(rp);
-            if (line.addEventListener) line.addEventListener('click', function () { lad.classList.toggle('open-' + dir); });
+            if (line.addEventListener) line.addEventListener('click', function () { pairLadderShow(dir); });
           }
+          line.classList.toggle('by-rule', !!folded[dir]);
           var ft = line.querySelector('.fold-text'); if (ft && ft.textContent !== text) ft.textContent = text;
           var fs = line.querySelector('.fold-sub'); if (fs && fs.textContent !== sub) fs.textContent = sub;
-          var first = shown[0] || rows[0];
+          var first = shownRows[0] || rows[0];
           if (first && line.nextSibling !== first) lad.insertBefore(line, first);
         });
       });
       var tabs = document.querySelectorAll('.whytab');
       var userPick = document.body && document.body.dataset && document.body.dataset.whyUser;
       Array.prototype.forEach.call(tabs || [], function (t) { t.classList.toggle('is-folded', !!folded[t.getAttribute('data-dir')]); });
-      if (!userPick) {
-        var live = folded.long && !folded.short ? 'short' : folded.short && !folded.long ? 'long' : null;
-        if (live) {
-          Array.prototype.forEach.call(tabs || [], function (t) { t.setAttribute('aria-selected', t.getAttribute('data-dir') === live ? 'true' : 'false'); });
-          Array.prototype.forEach.call(document.querySelectorAll('.whypanel') || [], function (p) { p.hidden = p.getAttribute('data-dir') !== live; });
-        }
+      if (!userPick && shown) {
+        Array.prototype.forEach.call(tabs || [], function (t) { t.setAttribute('aria-selected', t.getAttribute('data-dir') === shown ? 'true' : 'false'); });
+        Array.prototype.forEach.call(document.querySelectorAll('.whypanel') || [], function (pnl) { pnl.hidden = pnl.getAttribute('data-dir') !== shown; });
       }
     }
     /* THE CONFIRMATION STRENGTH METER (2026-10-22). Chelsea asked for this on the 2026-10-16 class and said
@@ -2497,7 +2527,7 @@ body.mech-hide-stale-attn-chip #att-chip:not(.act){display:none}
        check on its own short interval - it is two DOM reads and a class toggle. */
     setInterval(ensureNowRowTruth, 2000);
     obs.observe(app, { childList: true });
-    window.__mechFeed = { get: function () { return feed; }, mechanicalFor: mechanicalFor, getCurrentInstanceKey: function () { return currentInstanceKey; }, resolveCurrentState: resolveCurrentState, directionFor: directionFor, ensure: ensure, ensureHeadline: ensureHeadline, suppressStaleChip: suppressStaleChip, attnTarget: attnTarget, attnChipHtml: attnChipHtml, ensureAttnChip: ensureAttnChip, loadLivePrice: loadLivePrice, coinEligible: coinEligible, coinBadgeHtml: coinBadgeHtml, ensureCoinHero: ensureCoinHero, triggerMarkerHtml: triggerMarkerHtml, conditionalTrigger: conditionalTrigger, readinessHtml: readinessHtml, ensureReadiness: ensureReadiness, loadReadinessPrice: loadReadinessPrice, panelHtml: panelHtml, sixLineReadinessFor: sixLineReadinessFor, ensureSixLineFlag: ensureSixLineFlag, ensureLadderHits: ensureLadderHits, shownSideFor: shownSideFor, ensureSideTruth: ensureSideTruth, ensurePairLadder: ensurePairLadder, cardStateFor: cardStateFor, feedEntryFor: feedEntryFor, ensureStaleTradeNotice: ensureStaleTradeNotice, ensureHeroState: ensureHeroState, ensureNowRowTruth: ensureNowRowTruth, ensureStrengthMeter: ensureStrengthMeter };   // test hook (read-only)
+    window.__mechFeed = { get: function () { return feed; }, mechanicalFor: mechanicalFor, getCurrentInstanceKey: function () { return currentInstanceKey; }, resolveCurrentState: resolveCurrentState, directionFor: directionFor, ensure: ensure, ensureHeadline: ensureHeadline, suppressStaleChip: suppressStaleChip, attnTarget: attnTarget, attnChipHtml: attnChipHtml, ensureAttnChip: ensureAttnChip, loadLivePrice: loadLivePrice, coinEligible: coinEligible, coinBadgeHtml: coinBadgeHtml, ensureCoinHero: ensureCoinHero, triggerMarkerHtml: triggerMarkerHtml, conditionalTrigger: conditionalTrigger, readinessHtml: readinessHtml, ensureReadiness: ensureReadiness, loadReadinessPrice: loadReadinessPrice, panelHtml: panelHtml, sixLineReadinessFor: sixLineReadinessFor, ensureSixLineFlag: ensureSixLineFlag, ensureLadderHits: ensureLadderHits, shownSideFor: shownSideFor, ensureSideTruth: ensureSideTruth, ensurePairLadder: ensurePairLadder, pairLadderShow: pairLadderShow, cardStateFor: cardStateFor, feedEntryFor: feedEntryFor, ensureStaleTradeNotice: ensureStaleTradeNotice, ensureHeroState: ensureHeroState, ensureNowRowTruth: ensureNowRowTruth, ensureStrengthMeter: ensureStrengthMeter };   // test hook (read-only)
   } catch (e) { if (window.console) console.warn('mechanical feed addon disabled:', e); }
 })();
 </script>

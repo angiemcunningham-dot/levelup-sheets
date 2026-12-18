@@ -170,6 +170,7 @@
     not_in_play: 'not in play right now \u2014 could become a valid setup later, keep an eye out',
     behind: 'behind \u2014 the other side leads',
     open: 'tap to open',
+    leading: 'in play \u2014 tap to show',   /* the in-play side when the member opened the other one */
     both_live: 'BOTH SIDES TRIGGERED \u2014 PRICE DECIDES',   /* the pair tile when both fired and nothing is banked yet */
   };
 
